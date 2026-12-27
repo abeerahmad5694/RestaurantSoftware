@@ -490,6 +490,8 @@ function renderCart() {
 }
 
 function renderOrderFlag() {
+  // lets the narrow layout hide the "New order" pill while nothing is saved
+  $("tpPage")?.classList.toggle("is-no-order", !state.bill_no);
   const no = $("tpOrderNo");
   if (no) no.textContent = state.bill_no ? `Order #${state.bill_no}` : "New order";
   const status = $("tpOrderStatus");
@@ -1246,6 +1248,16 @@ function renderLive() {
 }
 
 document.addEventListener("click", async (event) => {
+  // tapping anywhere outside the tables drawer closes it (phones / tablets)
+  const drawer = $("tpSide");
+  if (
+    drawer?.classList.contains("is-open") &&
+    !event.target.closest("#tpSide") &&
+    !event.target.closest("#tpFloorBtn")
+  ) {
+    drawer.classList.remove("is-open");
+  }
+
   // catalogue category
   const catBtn = event.target.closest("[data-cat]");
   if (catBtn) {
@@ -1301,6 +1313,7 @@ document.addEventListener("click", async (event) => {
         return;
       }
       await loadOrder(table.order.bill_no);
+      closeSideDrawer();
       return;
     }
     if (table?.order?.locked_by) {
@@ -1316,6 +1329,7 @@ document.addEventListener("click", async (event) => {
     renderOrderTypes();
     renderOrderFlag();
     renderTables();
+    closeSideDrawer();
     return;
   }
 
@@ -1326,6 +1340,7 @@ document.addEventListener("click", async (event) => {
       if (!confirm("Discard the unsaved order and open this one?")) return;
     }
     await loadOrder(orderCard.dataset.bill);
+    closeSideDrawer();
     return;
   }
 
@@ -1430,6 +1445,14 @@ $("tpPay")?.addEventListener("click", openPayment);
 $("tpPayConfirm")?.addEventListener("click", confirmPayment);
 $("tpLockReload")?.addEventListener("click", () => loadOrder(state.bill_no));
 $("tpRefresh")?.addEventListener("click", refreshFloor);
+
+/* On tablet/phone the tables panel is a drawer, so it must get out of the way
+   as soon as a table or an open order is picked. */
+function closeSideDrawer() {
+  if (window.matchMedia("(max-width: 1180px)").matches) {
+    $("tpSide")?.classList.remove("is-open");
+  }
+}
 
 $("tpFloorBtn")?.addEventListener("click", () => {
   $("tpSide")?.classList.toggle("is-open");
