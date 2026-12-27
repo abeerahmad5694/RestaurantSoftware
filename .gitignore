@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Django
+
+media/
+
+**dist/
+dist/
+*dist/
+
+
+*software.exe
+software.exe
+**software.exe
+
+*mysite-MedSoft
+*mysite - MedSoft
+*mysite - Copy
+*mysite - Copy - before -pos-payment_mode issue
+**mysite - Copy - before -pos-payment_mode issue
+
+mysite - Copy/
+*mysite*Copy*/
+company_config copy.html
+
+# Environment variables
+.env
+
+# IDEs
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Tailwind standalone executable
+mysite/tailwindcss.exe
+
+tailwindcss.exe 
+mysite/tailwindcss1.exe
+mysite/tailwindcss1.exe
