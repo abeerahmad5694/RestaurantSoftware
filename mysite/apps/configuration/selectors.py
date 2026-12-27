@@ -81,6 +81,31 @@ DEFAULT_CONFIG_DATA = {
         
         
     },
+    # Touch POS (restaurant). Everything here is optional: the touch screen
+    # falls back to safe defaults when a key is missing.
+    'restaurant': {
+        'enabled': True,
+        'order_types': ['dine_in', 'takeaway', 'delivery'],
+        'tables': [{'no': f'T{i}', 'seats': 4} for i in range(1, 9)],
+        'lock_minutes': 10,
+        'tile_size': 'medium',          # small | medium | large
+        'show_images': True,
+        'show_prices': True,
+        'accent_color': '',
+        'keys': {
+            'search': 'F2',
+            'hold': 'F4',
+            'kot': 'F5',
+            'pay': 'F9',
+        },
+        'print_kot': True,
+        'kot_copies': 1,
+        'kot_page_size': 'thermal_80',
+        'print_bill': True,
+        'bill_page_size': '',           # blank = POS default page size
+        'default_order_type': 'dine_in',
+        'require_table': True,
+    },
     'dashboard': {
         'default_period': 'today',
     },

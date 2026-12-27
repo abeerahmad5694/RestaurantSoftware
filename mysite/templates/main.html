@@ -363,6 +363,17 @@
                     <span class="nav-icon"><i class="fa-solid fa-receipt"></i></span>
                     <span class="sb-label ml-2.5">POS / Sale</span>
                 </a>
+                <a href="{% url 'sale:touch_pos' %}" class="nav-item {% if request.resolver_match.url_name == 'touch_pos' %}active{% endif %}" data-tip="Touch POS (Restaurant)">
+                    <span class="nav-icon"><i class="fa-solid fa-tablet-screen-button"></i></span>
+                    <span class="sb-label ml-2.5">Touch POS</span>
+                </a>
+                {% endif %}
+
+                {% if 'view_inventory' in user_perm_codes %}
+                <a href="{% url 'sale:deals' %}" class="nav-item {% if request.resolver_match.url_name == 'deals' or request.resolver_match.url_name == 'deal_new' or request.resolver_match.url_name == 'deal_edit' %}active{% endif %}" data-tip="Deals">
+                    <span class="nav-icon"><i class="fa-solid fa-tags"></i></span>
+                    <span class="sb-label ml-2.5">Deals</span>
+                </a>
                 {% endif %}
 
 

@@ -319,6 +319,27 @@ def _build_sale_item(row, inv=None) -> dict:
     foc_val = _get(row, "foc_qty", 0)
     billed_qty = _get(row, "qty", 0) + foc_val if _get(row, "qty", 0) < 0 else _get(row, "qty", 0) - foc_val
     row_notes = _get(row, "row_notes", "") or _get(row, "notes", "")
+
+    # Deal lines: print what the deal contained, right under the deal name and
+    # WITHOUT extra prices (the deal already has one price). The snapshot lives
+    # on the bill row, so a later change to the deal cannot rewrite old bills.
+    deal_rows = _get(row, "row_deal_items", []) or []
+    if deal_rows:
+        parts = []
+        for deal_row in deal_rows:
+            try:
+                name = (deal_row or {}).get("name") or ""
+                qty = (deal_row or {}).get("qty")
+                if not name:
+                    continue
+                qty_str = str(qty).rstrip("0").rstrip(".") if isinstance(qty, str) else qty
+                parts.append(f"{qty_str} x {name}" if qty_str not in (None, "") else name)
+            except Exception:
+                continue
+        if parts:
+            contents = ", ".join(parts)
+            row_notes = f"{row_notes}\n{contents}" if row_notes else contents
+
     warranty_val = _get(row, "warranty", "") or _get(row, "warranty_notes", "") or (getattr(inv, "warranty", "") if inv else "") or row_notes
 
     item = {
@@ -426,6 +447,27 @@ def _build_purchase_item(row, inv=None) -> dict:
     foc_val = _get(row, "foc_qty", 0)
     billed_qty = _get(row, "qty", 0) + foc_val if _get(row, "qty", 0) < 0 else _get(row, "qty", 0) - foc_val
     row_notes = _get(row, "row_notes", "") or _get(row, "notes", "")
+
+    # Deal lines: print what the deal contained, right under the deal name and
+    # WITHOUT extra prices (the deal already has one price). The snapshot lives
+    # on the bill row, so a later change to the deal cannot rewrite old bills.
+    deal_rows = _get(row, "row_deal_items", []) or []
+    if deal_rows:
+        parts = []
+        for deal_row in deal_rows:
+            try:
+                name = (deal_row or {}).get("name") or ""
+                qty = (deal_row or {}).get("qty")
+                if not name:
+                    continue
+                qty_str = str(qty).rstrip("0").rstrip(".") if isinstance(qty, str) else qty
+                parts.append(f"{qty_str} x {name}" if qty_str not in (None, "") else name)
+            except Exception:
+                continue
+        if parts:
+            contents = ", ".join(parts)
+            row_notes = f"{row_notes}\n{contents}" if row_notes else contents
+
     warranty_val = _get(row, "warranty", "") or _get(row, "warranty_notes", "") or (getattr(inv, "warranty", "") if inv else "") or row_notes
 
     item = {

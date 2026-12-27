@@ -21,6 +21,7 @@ from apps.configuration.selectors import get_company_config, get_default_account
 from apps.inventory.models import Inventory
 from apps.purchase.models import Purchase
 from apps.quotation.models import Quotation
+from apps.sale.services import deals as deal_service
 
 
 DEFAULT_LABOUR_PAYABLE_ACCOUNT = 231000123
@@ -69,6 +70,7 @@ def save_bill(request):
     
     
     gledg_jobs = []
+    idempotent_bill_no = None
     for data in payload:
         items = data.get("items", [])
 
@@ -76,6 +78,23 @@ def save_bill(request):
     
         if not items:
             return JsonResponse({"success": False, "message": "No items provided"})
+
+        # Which of these lines are deals? (one query, used by the policy check
+        # below and by the stock step further down)
+        deal_ids = deal_service.deal_ids_for(items)
+
+        # --- Idempotency (offline sync / double-click protection) ---------------
+        # Restaurant bills carry client_uuid = 'QOT-<order bill_no>', which makes
+        # a repeated settle return the SAME invoice instead of creating a second.
+        incoming_uuid = (data.get('client_uuid') or '').strip()
+        if incoming_uuid:
+            already = Invoice.objects.filter(
+                client_uuid=incoming_uuid,
+                company=company, branch=branch, is_header=True,
+            ).values_list('bill_no', flat=True).first()
+            if already:
+                idempotent_bill_no = already
+                continue
 
         # --- Server-side discount & negative sale policy enforcement (security layer) ---
         try:
@@ -137,8 +156,9 @@ def save_bill(request):
                                     "message": f"Row discount {row_disc_pct}% (Rs {effective_amt:.2f}) exceeds allowed limit of Rs {max_row_disc_amt}"
                                 }, status=403)
 
-                # Negative sale verification
-                if not allow_negative_sale and item.get('inv_id'):
+                # Negative sale verification (deals are virtual items: their stock
+                # lives on the components, so they are never stock-checked here)
+                if not allow_negative_sale and item.get('inv_id') and item.get('inv_id') not in deal_ids:
                     qty = int(item.get('qty') or 0)
                     pack_qty = int(item.get('pack_qty') or 1)
                     req_base_qty = qty * pack_qty
@@ -197,6 +217,7 @@ def save_bill(request):
         #         voucher_numbers.append(int(data.get('bill_no')))
                 
         
+        old_deal_map = {}
         with transaction.atomic():  
             if data.get('bill_no'):
                 if not has_edit_permission:
@@ -215,6 +236,19 @@ def save_bill(request):
                     "bill_no": old_bill_no,
                 }
                 update = True
+
+                # Old deal lines: keep what they contained and what the bill said,
+                # so the deal's CURRENT definition can never affect the reversal.
+                old_deal_map = {}
+                for old_row in old_bill.exclude(row_deal_items=[]).only(
+                    'inv_id', 'qty', 'row_deal_items'
+                ):
+                    if old_row.inv_id and old_row.row_deal_items:
+                        old_deal_map[old_row.inv_id] = {
+                            'qty': old_row.qty,
+                            'snapshot': old_row.row_deal_items,
+                        }
+
                 # Reverse stock issued for this invoice BEFORE deleting the rows.
                 # This restores StockLot.qty_remaining and Inventory.bal_qty atomically.
                 try:
@@ -226,6 +260,16 @@ def save_bill(request):
                                 voucher_type=v_type,
                                 voucher_bill_no=old_bill_no,
                                 block_if_partially_sold=False,
+                            )
+                    else:
+                        # LAST_PUR_PRICE writes no ledger rows, so put the old deal
+                        # components back explicitly, from the stored snapshot.
+                        for _inv_id, meta in old_deal_map.items():
+                            deal_service.reverse_snapshot(
+                                company_id=company.id,
+                                branch_id=branch.id,
+                                snapshot=meta['snapshot'],
+                                valuation_method=valuation_method,
                             )
                     old_bill.delete()
                 except Exception as e:
@@ -259,7 +303,8 @@ def save_bill(request):
 
             # Build Invoice rows + collect stock data in one pass (O(N))
             invoices = []
-            stock_rows = []  # (inv_id, base_qty, row_index)
+            stock_rows = []  # (inv_id, base_qty, row_index) - normal items only
+            deal_rows = []   # (deal_inv_id, deal_qty, row_index, snapshot) - one per deal line
             return_amount = 0
             positive_amount = 0
 
@@ -269,23 +314,81 @@ def save_bill(request):
                 positive_amount += item.get("row_net_total") if int(item.get("row_net_total")) > 0 else 0
                 item['qty'] = Decimal(item.get('qty', 0)) + abs(Decimal(item.get('foc_qty', 0)))
                 item['foc_qty'] = abs(Decimal(item.get('foc_qty',0)))
+
+                inv_id = item.get('inv_id')
+
+                # ── Deal line: snapshot its contents for printing + stock ──
+                if inv_id and inv_id in deal_ids:
+                    line_qty = Decimal(str(item.get('qty', 0)))
+                    old_deal = old_deal_map.get(inv_id)
+                    if old_deal and Decimal(str(old_deal['qty'])) != 0:
+                        # Editing an existing dealer line: keep the ORIGINAL contents,
+                        # only rescaled if the qty changed. A deal edited in the
+                        # meantime can therefore never rewrite an old bill.
+                        unit_items = deal_service.per_unit_snapshot(
+                            old_deal['snapshot'], old_deal['qty']
+                        )
+                        snapshot = deal_service.scale_snapshot(unit_items, line_qty)
+                    else:
+                        snapshot = deal_service.build_snapshot(
+                            inv_id, line_qty,
+                            company.id if company else None,
+                            branch.id if branch else None,
+                        )
+                    item['row_deal_items'] = snapshot
+                    deal_rows.append((inv_id, line_qty, index, snapshot))
+
                 if first_item:
                     invoices.append(json_to_invoice(item=item, header_fields=data, fields_will_update=fields_will_update, system_fields=system_fields, is_header=True, update=update))
                 else:
                     invoices.append(json_to_invoice(item=item, fields_will_update=fields_will_update, system_fields=system_fields, update=update))
 
-                # Collect stock info for every row (including header which also has item)
-                inv_id = item.get('inv_id')
-                if inv_id:
+                # Collect stock info for every normal row (deals deduct their
+                # components instead, so they are excluded here).
+                if inv_id and inv_id not in deal_ids:
                     base_qty = Decimal(str(item.get('qty', 0))) * Decimal(str(item.get('pack_qty', 1)))
                     stock_rows.append((inv_id, base_qty, index))
 
             Invoice.objects.bulk_create(invoices)
-            
-            
-            
-            
-            
+
+            # ── Deals: deduct stock and cost from the INCLUDED items ──────────
+            # One deal line on the bill, but one stock movement per component.
+            # Uses the snapshot saved above, so a later deal edit cannot change it.
+            if deal_rows:
+                created_for_deals = list(
+                    Invoice.objects.filter(
+                        bill_no=bill_no, company=company, branch=branch
+                    ).only('id', 'row_net_cost', 'row_rate_cost').order_by('id')
+                )
+                deal_cost_updates = []
+                for deal_inv_id, deal_qty, row_index, snapshot in deal_rows:
+                    row_obj = (
+                        created_for_deals[row_index]
+                        if row_index < len(created_for_deals) else None
+                    )
+                    try:
+                        total_cost, per_unit_cost = deal_service.post_deal_stock(
+                            company_id=company.id if company else None,
+                            branch_id=branch.id if branch else None,
+                            voucher_date=sale_date,
+                            voucher_bill_no=bill_no,
+                            voucher_row_id=row_obj.id if row_obj else None,
+                            deal_inv_id=deal_inv_id,
+                            deal_qty=deal_qty,
+                            snapshot=snapshot,
+                            valuation_method=valuation_method,
+                        )
+                        if row_obj:
+                            row_obj.row_net_cost = total_cost
+                            row_obj.row_rate_cost = per_unit_cost
+                            deal_cost_updates.append(row_obj)
+                    except Exception as deal_err:
+                        print(f'[DEAL_STOCK] Error for deal inv_id={deal_inv_id}: {deal_err}')
+                if deal_cost_updates:
+                    Invoice.objects.bulk_update(
+                        deal_cost_updates, ['row_net_cost', 'row_rate_cost']
+                    )
+
             #print('valuationn method = ', valuation_method)
             
             if valuation_method == 'LAST_PUR_PRICE':
@@ -367,7 +470,13 @@ def save_bill(request):
             'branch_id': branch.id if branch else None,
         })
         
-    response = JsonResponse({"success": True, "header_voucher_no": bill_no})
+    # A duplicate settle (same client_uuid) returns the bill that already exists.
+    final_bill_no = idempotent_bill_no if idempotent_bill_no else locals().get('bill_no')
+    response = JsonResponse({
+        "success": True,
+        "header_voucher_no": final_bill_no,
+        "duplicate": bool(idempotent_bill_no),
+    })
 
     # import threading
     # from django.db import connection
@@ -637,9 +746,26 @@ def delete_sale_bill(request,pur_inv,bill_no):
             
             except Exception as e:
                 return JsonResponse({"success": False, "message": str(e)})
-            
-            
-            
+
+            # Deal lines: LAST_PUR_PRICE writes no stock ledger rows, so the
+            # components have to be put back explicitly from the snapshot that
+            # was saved with the bill (never from today's deal definition).
+            try:
+                valuation_method = _get_valuation_method(
+                    user.userprofile.company.id, user.userprofile.branch.id
+                )
+                if valuation_method == 'LAST_PUR_PRICE':
+                    for deal_row in invoice.exclude(row_deal_items=[]).only('row_deal_items'):
+                        if deal_row.row_deal_items:
+                            deal_service.reverse_snapshot(
+                                company_id=user.userprofile.company.id,
+                                branch_id=user.userprofile.branch.id,
+                                snapshot=deal_row.row_deal_items,
+                                valuation_method=valuation_method,
+                            )
+            except Exception as deal_err:
+                return JsonResponse({"success": False, "message": str(deal_err)})
+
             gledg_rows = Gledg.objects.filter(PUR_INV = pur_inv,INVOICE_ID = invoice.first().bill_no,COMPANY = user.userprofile.company,BRANCH = user.userprofile.branch)
             if gledg_rows:
                 gledg_rows.delete()

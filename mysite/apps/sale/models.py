@@ -102,6 +102,24 @@ class Invoice(models.Model):
     header_net_total = models.DecimalField(max_digits=12, decimal_places=2, default=0, null=True, blank=True, db_index=True)
     header_remarks = models.TextField(blank=True, default='',null = True)
 
+    # === Restaurant / touch POS fields ===
+    header_order_type = models.CharField(
+        max_length=20, blank=True, default='',
+        help_text="dine_in / takeaway / delivery (restaurant touch POS)"
+    )
+    header_table_no = models.CharField(
+        max_length=30, blank=True, default='',
+        help_text="Restaurant table number (dine-in only)"
+    )
+    # Deterministic idempotency key. For restaurant bills it is 'QOT-<order bill_no>'
+    # so a repeated settle can never create a second invoice. Empty for normal POS.
+    client_uuid = models.CharField(max_length=80, blank=True, default='', db_index=True)
+
+    # Snapshot of what a deal line actually contained when it was sold.
+    # [{"inv_id": 12, "name": "Chicken Karahi", "qty": "1.000", "rate_cost": "900.00"}]
+    # Stock returns / bill edits reverse THIS, never the current deal definition.
+    row_deal_items = models.JSONField(default=list, blank=True)
+
     # === Payment fields ===
     header_payment_mode = models.CharField(max_length=100, null=True, blank=True,
         db_comment='dual for dual and 110 starts with if thenn cash else bank')
@@ -209,3 +227,49 @@ class Features(models.Model):
 
 
     
+
+class DealItem(models.Model):
+    """
+    One component of a POS deal.
+
+    The deal itself is a normal `inventory.Inventory` row (its own price, picture,
+    category, active flag). This table only says what is INSIDE it::
+
+        Deal   : "Deal 1 - Karahi + 2 Naan + Drink"   (Inventory row, is_deal=True)
+        DealItem: Chicken Karahi  x 1
+        DealItem: Naan            x 2
+        DealItem: Soft Drink      x 1
+
+    Stock and cost are always taken from these components at billing time
+    (see apps.sale.services.deals), never from the deal row itself.
+    """
+
+    company = models.ForeignKey('configuration.Company', on_delete=models.CASCADE, db_index=True)
+    branch = models.ForeignKey('configuration.Branch', on_delete=models.CASCADE, db_index=True)
+
+    deal = models.ForeignKey(
+        'inventory.Inventory', on_delete=models.CASCADE, db_index=True,
+        related_name='deal_components',
+        help_text="The deal item (Inventory.is_deal = True)"
+    )
+    component = models.ForeignKey(
+        'inventory.Inventory', on_delete=models.PROTECT, db_index=True,
+        related_name='used_in_deals',
+        help_text="Item included in the deal"
+    )
+    qty = models.DecimalField(max_digits=12, decimal_places=3, default=1,
+                              help_text="Qty of this component per ONE deal")
+
+    sort_order = models.IntegerField(default=0)
+    dateent = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'sale_dealitem'
+        unique_together = ('deal', 'component')
+        ordering = ['sort_order', 'id']
+        verbose_name = 'Deal Item'
+        verbose_name_plural = 'Deal Items'
+
+    def __str__(self):
+        return f"{self.deal_id} -> {self.component_id} x {self.qty}"

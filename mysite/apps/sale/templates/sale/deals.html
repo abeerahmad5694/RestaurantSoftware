@@ -1,0 +1,112 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link href="{% static 'sale/css/deals.css' %}" rel="stylesheet" />
+{% endblock extra_css %}
+
+{% block content %}
+<main class="deals-page">
+  <div class="deals-wrap">
+
+    <header class="deals-head">
+      <div>
+        <h1>Deals</h1>
+        <p class="deals-sub">A deal is a normal item with its own price. What it contains decides stock and cost.</p>
+      </div>
+      <div class="deals-head-actions">
+        <a class="btn-deal btn-ghost" href="{% url 'sale:main_sale' %}">
+          <i class="fa-solid fa-cash-register"></i> POS
+        </a>
+        <a class="btn-deal btn-primary" href="{% url 'sale:deal_new' %}">
+          <i class="fa-solid fa-plus"></i> New Deal
+        </a>
+      </div>
+    </header>
+
+    <section class="deals-card">
+      <div class="deals-toolbar">
+        <span class="deals-count">{{ deals|length }} deal{{ deals|length|pluralize }}</span>
+        <input id="dealSearch" class="deal-input deal-search" type="search"
+               placeholder="Search deals…" autocomplete="off" />
+      </div>
+
+      <div class="table-scroll">
+        <table class="deals-table" id="dealsTable">
+          <thead>
+            <tr>
+              <th style="width:56px">Image</th>
+              <th>Deal</th>
+              <th style="width:280px">Contains</th>
+              <th style="width:110px" class="ta-right">Price</th>
+              <th style="width:110px" class="ta-center">Status</th>
+              <th style="width:150px" class="ta-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in deals %}
+            <tr data-deal-row data-name="{{ d.prod_name|lower }}" data-id="{{ d.inv_id }}">
+              <td>
+                {% if d.image_url %}
+                  <img class="deal-thumb" src="{{ d.image_url }}" alt="{{ d.prod_name }}" loading="lazy" />
+                {% else %}
+                  <span class="deal-thumb deal-thumb-empty" title="No image">
+                    <i class="fa-regular fa-image"></i>
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="deal-name">{{ d.prod_name }}</div>
+                <div class="deal-meta">#{{ d.inv_id }} · {{ d.component_count }} item{{ d.component_count|pluralize }}</div>
+              </td>
+              <td>
+                {% for c in d.components %}
+                  <span class="deal-chip">{{ c.qty|floatformat:"-3" }} × {{ c.name }}</span>
+                {% empty %}
+                  <span class="deal-muted">No items</span>
+                {% endfor %}
+              </td>
+              <td class="ta-right deal-price">{{ d.base_price|floatformat:2 }}</td>
+              <td class="ta-center">
+                <button type="button"
+                        class="pill {% if d.active %}pill-on{% else %}pill-off{% endif %}"
+                        data-deal-toggle="{{ d.inv_id }}"
+                        title="Click to activate / deactivate">
+                  {% if d.active %}Active{% else %}Inactive{% endif %}
+                </button>
+              </td>
+              <td class="ta-right">
+                <a class="icon-btn" href="{% url 'sale:deal_edit' d.inv_id %}" title="Edit">
+                  <i class="fa-solid fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-danger" data-deal-delete="{{ d.inv_id }}" title="Remove">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="deals-empty">
+                No deals yet. <a href="{% url 'sale:deal_new' %}">Create the first one</a>.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</main>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  window.DEALS_URLS = {
+    toggle: "{% url 'sale:deal_toggle' %}",
+    remove: "{% url 'sale:deal_delete' %}",
+    list:   "{% url 'sale:deals' %}",
+  };
+</script>
+<script type="module" src="{% static 'sale/js/deals.js' %}"></script>
+{% endblock extra_js %}

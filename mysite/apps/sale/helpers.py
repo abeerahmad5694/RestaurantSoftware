@@ -214,6 +214,11 @@ def json_to_invoice(
 
         "row_notes":
             item.get("row_notes", ""),
+
+        # Deal snapshot: what this deal line contained when it was sold.
+        # Printing and stock reversal read THIS, never the live DealItem rows.
+        "row_deal_items":
+            item.get("row_deal_items", []) or [],
     }
 
     if is_header:

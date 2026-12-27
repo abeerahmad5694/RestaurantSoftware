@@ -138,6 +138,15 @@ class Inventory(models.Model):
     active = models.BooleanField(null=True, blank=True, default=True)
     is_deleted = models.BooleanField(null=True, blank=True, default=False)
 
+    # --- H. Deals (restaurant) ---
+    # A deal is a normal item with its own price. What it CONTAINS lives in
+    # apps.sale.models.DealItem. This flag only marks it so POS can show a
+    # "Deals" section without an extra query per tile.
+    is_deal = models.BooleanField(
+        null=True, blank=True, default=False, db_index=True,
+        help_text="True if this item is a POS deal/bundle (contents in DealItem)"
+    )
+
 
     min_stock = models.IntegerField(null=True, blank=True, default=None)
     max_stock = models.IntegerField(null=True, blank=True, default=None)

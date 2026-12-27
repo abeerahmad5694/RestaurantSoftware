@@ -1,0 +1,125 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link href="{% static 'sale/css/deals.css' %}" rel="stylesheet" />
+{% endblock extra_css %}
+
+{% block content %}
+<main class="deals-page">
+  <div class="deals-wrap">
+
+    <header class="deals-head">
+      <div>
+        <h1>{% if deal %}Edit Deal{% else %}New Deal{% endif %}</h1>
+        <p class="deals-sub">
+          The deal is sold as one line at its own price. Stock and cost are taken from the items below at billing time.
+        </p>
+      </div>
+      <div class="deals-head-actions">
+        <a class="btn-deal btn-ghost" href="{% url 'sale:deals' %}">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+        <button type="button" class="btn-deal btn-primary" id="dealSaveBtn">
+          <i class="fa-solid fa-floppy-disk"></i> Save Deal
+        </button>
+      </div>
+    </header>
+
+    <form id="dealForm" class="deals-grid" enctype="multipart/form-data"
+          data-deal-id="{{ deal_card.inv_id|default:'' }}">
+      {% csrf_token %}
+
+      <section class="deals-card">
+        <h2 class="deals-card-title"><i class="fa-solid fa-tag"></i> Deal details</h2>
+
+        <div class="field">
+          <label for="dealName">Deal name *</label>
+          <input id="dealName" name="prod_name" class="deal-input" required
+                 value="{{ deal_card.prod_name|default:'' }}" placeholder="e.g. Deal 1 — Karahi + 2 Naan + Drink" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="dealPrice">Price (Rs) *</label>
+            <input id="dealPrice" name="base_price" type="number" step="0.01" min="0"
+                   class="deal-input" required value="{{ deal_card.base_price|default:'' }}" />
+            <span class="hint">What the customer pays for the whole deal.</span>
+          </div>
+          <div class="field">
+            <label for="dealActive">Status</label>
+            <div class="toggle-line">
+              <input type="checkbox" id="dealActive" name="active"
+                     {% if not deal_card or deal_card.active %}checked{% endif %} />
+              <label for="dealActive" class="toggle-label">Active (show on POS)</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dealImage">Picture (optional)</label>
+          <input id="dealImage" name="prod_picture" type="file" accept="image/*" class="deal-input" />
+          <span class="hint">Saved as a small WebP thumbnail, same as item pictures. Shown on the POS tile.</span>
+          {% if deal_card.image_url %}
+            <img class="deal-thumb deal-thumb-lg" src="{{ deal_card.image_url }}" alt="" />
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="deals-card">
+        <h2 class="deals-card-title"><i class="fa-solid fa-box-open"></i> Included items</h2>
+
+        <div class="comp-search">
+          <input id="compSearch" class="deal-input" type="search" autocomplete="off"
+                 placeholder="Type an item name and pick it… (deals cannot contain deals)" />
+          <div id="compResults" class="comp-results" hidden></div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="deals-table comp-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th style="width:120px">Qty per deal</th>
+                <th style="width:120px" class="ta-right">Item price</th>
+                <th style="width:60px"></th>
+              </tr>
+            </thead>
+            <tbody id="compBody">
+              <tr id="compEmpty"><td colspan="4" class="deals-empty">No items yet — search above to add.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="comp-summary">
+          <div>Items in deal: <strong id="compCount">0</strong></div>
+          <div>Cost of items (last purchase): <strong id="compCost">0.00</strong></div>
+          <div>Deal price: <strong id="dealPriceOut">0.00</strong></div>
+          <div class="comp-margin">Margin: <strong id="compMargin">0.00</strong></div>
+        </div>
+        <p class="hint">
+          Stock is deducted from these items at final payment, never from the deal itself.
+          Past bills keep their own saved copy, so editing this deal later never changes old bills.
+        </p>
+      </section>
+    </form>
+
+  </div>
+</main>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  window.DEAL_FORM = {
+    dealId: "{{ deal_card.inv_id|default:'' }}",
+    rows: {{ rows_json|safe }},
+    deal: {{ deal_json|safe }},
+    urls: {
+      save:      "{% url 'sale:deal_save' %}",
+      items:     "{% url 'sale:deal_api_items' %}",
+      list:      "{% url 'sale:deals' %}",
+    },
+  };
+</script>
+<script type="module" src="{% static 'sale/js/deal_form.js' %}"></script>
+{% endblock extra_js %}

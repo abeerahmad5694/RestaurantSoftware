@@ -1,0 +1,232 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link href="{% static 'sale/css/touch_pos.css' %}?v=2" rel="stylesheet" />
+{% endblock extra_css %}
+
+{% block content %}
+<main class="tp-page" id="tpPage">
+
+  {# ── top bar: order identity, order types, network state ──────────────── #}
+  <header class="tp-bar">
+    <div class="tp-bar-left">
+      <button type="button" class="tp-icon-btn" id="tpFloorBtn" title="Tables &amp; open orders">
+        <i class="fa-solid fa-chair"></i>
+      </button>
+      <div class="tp-order-flag">
+        <span class="tp-order-no" id="tpOrderNo">New order</span>
+        <span class="tp-pill tp-pill-open" id="tpOrderStatus">open</span>
+        <span class="tp-order-meta" id="tpOrderTable">no table</span>
+      </div>
+      <button type="button" class="tp-link-btn" id="tpNewOrder">New order</button>
+    </div>
+
+    <div class="tp-types" id="tpOrderTypes"></div>
+
+    <div class="tp-bar-right">
+      <span class="tp-net" id="tpNet">Online</span>
+      <span class="tp-clock" id="tpClock">{{ date }}</span>
+      <a class="tp-icon-btn" href="{% url 'sale:main_sale' %}" title="Normal POS">
+        <i class="fa-solid fa-cash-register"></i>
+      </a>
+    </div>
+  </header>
+
+  <div class="tp-banner tp-banner-lock" id="tpLockBanner" hidden>
+    <i class="fa-solid fa-lock"></i>
+    <span id="tpLockText">This order is being edited by another user.</span>
+    <button type="button" class="tp-link-btn" id="tpLockReload">Reload order</button>
+  </div>
+
+  <div class="tp-banner tp-banner-info" id="tpOfflineBanner" hidden>
+    <i class="fa-solid fa-wifi"></i>
+    <span>
+      Offline: you can still add items and take payment — the bill is stored on this device and
+      synced when the connection comes back (a repeat sync never makes a second bill).
+      Hold, KOT and the live table map need the server.
+    </span>
+  </div>
+
+  {# ── main body ─────────────────────────────────────────────────────────── #}
+  <section class="tp-body">
+
+    {# categories #}
+    <aside class="tp-rail" id="tpRail">
+      <button type="button" class="tp-rail-btn is-active" data-cat="__all">All</button>
+      <div id="tpCats" style="display:contents"></div>
+    </aside>
+
+    {# item catalogue #}
+    <section class="tp-catalog">
+      <div class="tp-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="tpSearch" autocomplete="off" enterkeyhint="search"
+               placeholder="Search item, barcode or deal… (F2)" />
+        <button type="button" class="tp-search-clear" id="tpSearchClear" title="Clear">&times;</button>
+      </div>
+      <div class="tp-grid" id="tpGrid"></div>
+      <div class="tp-empty" id="tpGridEmpty" hidden>
+        Loading items…<br />
+        <small>Items are read from the same offline cache as the normal POS.</small>
+      </div>
+    </section>
+
+    {# cart #}
+    <section class="tp-cart-panel">
+      <div class="tp-cart-head">
+        <span>Order items</span>
+        <span>
+          <button type="button" class="tp-link-btn" id="tpOrderNote">Order note</button>
+          <button type="button" class="tp-link-btn is-danger" id="tpClearCart">Clear</button>
+        </span>
+      </div>
+
+      <div class="tp-cart-rows" id="tpCartRows">
+        <div class="tp-cart-empty">No items yet.<br />Tap an item on the left.</div>
+      </div>
+
+      <div class="tp-totals">
+        <div class="tp-total-line">
+          <span>Item total</span>
+          <strong id="tpItemTotal">0.00</strong>
+        </div>
+        <div class="tp-total-line">
+          <span>Discount %</span>
+          <input type="number" min="0" step="0.01" id="tpDiscPct" value="0" />
+        </div>
+        <div class="tp-total-line">
+          <span>GST %</span>
+          <input type="number" min="0" step="0.01" id="tpGstPct"
+                 value="{{ config.pos.total_gst_percent|default:0 }}" />
+        </div>
+        <div class="tp-total-line">
+          <span>Delivery</span>
+          <input type="number" min="0" step="0.01" id="tpDelivery" value="0" />
+        </div>
+        <div class="tp-total-line">
+          <span>Misc</span>
+          <input type="number" min="0" step="0.01" id="tpMisc" value="0" />
+        </div>
+        <div class="tp-net-row">
+          <span>Net total</span>
+          <span id="tpNetTotal">0.00</span>
+        </div>
+      </div>
+
+      <div class="tp-actions">
+        <button type="button" class="tp-btn tp-btn-primary" id="tpHold" title="F4">
+          <i class="fa-solid fa-floppy-disk"></i> Hold
+        </button>
+        <button type="button" class="tp-btn tp-btn-kot" id="tpKot" title="F5">
+          <i class="fa-solid fa-fire-burner"></i> Send KOT
+        </button>
+        <button type="button" class="tp-btn tp-btn-pay" id="tpPay" title="F9">
+          <i class="fa-solid fa-money-bill-wave"></i> Payment
+        </button>
+      </div>
+    </section>
+
+    {# tables + open orders #}
+    <aside class="tp-side" id="tpSide">
+      <div class="tp-panel">
+        <div class="tp-panel-head">
+          <span>Tables</span>
+          <span id="tpFreeCount">—</span>
+        </div>
+        <div class="tp-tables" id="tpTables"></div>
+      </div>
+      <div class="tp-panel">
+        <div class="tp-panel-head">
+          <span>Open orders</span>
+          <span id="tpOrderCount">0</span>
+        </div>
+        <div class="tp-orders" id="tpOrders">
+          <div class="tp-cart-empty" style="padding:16px 8px">No open orders.</div>
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+{# ── note modal (one text box — not a choice popup) ─────────────────────── #}
+<div class="tp-modal" id="tpNoteModal" hidden>
+  <div class="tp-modal-box">
+    <h3 class="tp-modal-title" id="tpNoteTitle">Item note</h3>
+    <p class="tp-modal-sub">This note is printed on the KOT for the kitchen.</p>
+    <div class="tp-field">
+      <label for="tpNoteInput">Note</label>
+      <textarea id="tpNoteInput" placeholder="e.g. no onion, extra spicy, well done"></textarea>
+    </div>
+    <div class="tp-modal-actions">
+      <button type="button" class="tp-btn" data-note-cancel>Cancel</button>
+      <button type="button" class="tp-btn tp-btn-primary" data-note-save>Save note</button>
+    </div>
+  </div>
+</div>
+
+{# ── payment modal ──────────────────────────────────────────────────────── #}
+<div class="tp-modal" id="tpPayModal" hidden>
+  <div class="tp-modal-box">
+    <h3 class="tp-modal-title">Payment</h3>
+    <p class="tp-modal-sub" id="tpPaySub">Stock and accounts are updated only when you confirm here.</p>
+
+    <div class="tp-pay-grid">
+      <div class="tp-field">
+        <label for="tpPayTotal">Bill total</label>
+        <input type="text" id="tpPayTotal" readonly />
+      </div>
+      <div class="tp-field">
+        <label for="tpReceived">Received</label>
+        <input type="number" min="0" step="0.01" id="tpReceived" />
+      </div>
+    </div>
+
+    <div class="tp-field">
+      <label>Payment mode</label>
+      <div class="tp-pay-mode" id="tpPayModes">
+        <button type="button" class="is-active" data-mode="cash">Cash</button>
+        <button type="button" data-mode="card">Card / Bank</button>
+        <button type="button" data-mode="dual">Cash + Bank</button>
+      </div>
+    </div>
+
+    <div class="tp-change">
+      <span>Change</span>
+      <span id="tpChange">0.00</span>
+    </div>
+
+    <div class="tp-field">
+      <label for="tpPayRemarks">Remarks on bill (optional)</label>
+      <input type="text" id="tpPayRemarks" maxlength="200" />
+    </div>
+
+    <div class="tp-modal-actions">
+      <button type="button" class="tp-btn" data-pay-cancel>Cancel</button>
+      <button type="button" class="tp-btn tp-btn-pay" id="tpPayConfirm">
+        <i class="fa-solid fa-check"></i> Save bill &amp; print
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.TP_BOOT = {{ boot_json|safe }};
+  window.TP_BOOT.urls = {
+      tables:  "{% url 'sale:touch_tables' %}",
+      order:   "{% url 'sale:touch_order' 0 %}",
+      save:    "{% url 'sale:touch_save_order' %}",
+      close:   "{% url 'sale:touch_close_order' %}",
+      release: "{% url 'sale:touch_release_table' %}",
+      heal:    "{% url 'sale:touch_heal' %}",
+      deals:   "{% url 'sale:deal_api_list' %}",
+      saveBill: "{% url 'sale:save_bill' %}",
+      fullInventory: "/myglobal/fetch_full_model/inventory/Inventory/",
+  };
+</script>
+{% endblock content %}
+
+{% block extra_js %}
+<script src="{% static 'invoice_designer/js/document_printer.js' %}?v=4"></script>
+<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=2"></script>
+{% endblock extra_js %}

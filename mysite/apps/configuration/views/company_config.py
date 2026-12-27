@@ -153,6 +153,79 @@ def company_config_view(request):
             'default_period': dashboard_default_period,
         }
 
+        # ── Touch POS (restaurant) ────────────────────────────────────────
+        # Tables are entered one per line as "Name, seats" (seats optional).
+        old_restaurant = (config_instance.config_data or {}).get('restaurant', {}) if config_instance and config_instance.config_data else {}
+        tables = []
+        for raw_line in (request.POST.get('restaurant_tables') or '').replace(';', '\n').splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            if ',' in line:
+                name, _, seats = line.partition(',')
+            else:
+                name, seats = line, ''
+            name = name.strip()[:40]
+            if not name:
+                continue
+            try:
+                seat_count = int(float(seats.strip() or 0))
+            except (TypeError, ValueError):
+                seat_count = 0
+            tables.append({'no': name, 'seats': max(seat_count, 0)})
+
+        order_types = [
+            code for code in ('dine_in', 'takeaway', 'delivery')
+            if request.POST.get(f'restaurant_order_type_{code}') == 'on'
+        ]
+        if not order_types:
+            order_types = ['dine_in']
+
+        try:
+            lock_minutes = int(float(request.POST.get('restaurant_lock_minutes') or 10))
+        except (TypeError, ValueError):
+            lock_minutes = 10
+        lock_minutes = min(max(lock_minutes, 1), 240)
+
+        try:
+            kot_copies = int(float(request.POST.get('restaurant_kot_copies') or 1))
+        except (TypeError, ValueError):
+            kot_copies = 1
+        kot_copies = min(max(kot_copies, 1), 5)
+
+        tile_size = request.POST.get('restaurant_tile_size') or 'medium'
+        if tile_size not in ('small', 'medium', 'large'):
+            tile_size = 'medium'
+
+        old_keys = old_restaurant.get('keys') or {}
+        keys = {}
+        for key_name in ('search', 'hold', 'kot', 'pay'):
+            value = (request.POST.get(f'restaurant_key_{key_name}') or '').strip()
+            keys[key_name] = (value or old_keys.get(key_name) or '').upper()[:12]
+
+        default_order_type = request.POST.get('restaurant_default_order_type') or order_types[0]
+        if default_order_type not in order_types:
+            default_order_type = order_types[0]
+
+        restaurant_config = {
+            'enabled': request.POST.get('restaurant_enabled') == 'on',
+            'order_types': order_types,
+            'tables': tables,
+            'lock_minutes': lock_minutes,
+            'tile_size': tile_size,
+            'show_images': request.POST.get('restaurant_show_images') == 'on',
+            'show_prices': request.POST.get('restaurant_show_prices') == 'on',
+            'accent_color': (request.POST.get('restaurant_accent_color') or '').strip()[:20],
+            'keys': keys,
+            'print_kot': request.POST.get('restaurant_print_kot') == 'on',
+            'kot_copies': kot_copies,
+            'kot_page_size': request.POST.get('restaurant_kot_page_size') or 'thermal_80',
+            'print_bill': request.POST.get('restaurant_print_bill') == 'on',
+            'bill_page_size': (request.POST.get('restaurant_bill_page_size') or '').strip(),
+            'default_order_type': default_order_type,
+            'require_table': request.POST.get('restaurant_require_table') == 'on',
+        }
+
         full_config_data = {
             'pos': pos_config,
             'purchase': purchase_config,
@@ -161,6 +234,7 @@ def company_config_view(request):
             'inventory': inventory_config,
             'general': general_config,
             'dashboard': dashboard_config,
+            'restaurant': restaurant_config,
         }
 
         if not config_instance:

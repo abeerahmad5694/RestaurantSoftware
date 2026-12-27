@@ -428,6 +428,14 @@
       <button
         type="button"
         class="erp-tab-btn"
+        onclick="switchTab('tab-touch')"
+      >
+        <i class="fas fa-tablet-screen-button"></i> Touch POS
+      </button>
+
+      <button
+        type="button"
+        class="erp-tab-btn"
         onclick="switchTab('tab-serial')"
       >
         <i class="fas fa-barcode"></i> Serial / Variation
@@ -1035,7 +1043,248 @@
       </div>
     </div>
 
-    <!-- 6. Serial / Variation Tab -->
+    <!-- 6. Touch POS (Restaurant) Tab -->
+    <div id="tab-touch" class="tab-content">
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-tablet-screen-button"></i> Touch POS — Order Types
+        </h3>
+        <div class="config-grid">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Enable Touch POS</span>
+              <small>Shows the restaurant touch screen (tables, hold orders, KOT)</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_enabled"
+                {% if config.restaurant.enabled %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Dine In</span>
+              <small>Order sits on a table; a table must be chosen</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_order_type_dine_in"
+                {% if 'dine_in' in config.restaurant.order_types %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Takeaway</span>
+              <small>Walk-in order, no table</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_order_type_takeaway"
+                {% if 'takeaway' in config.restaurant.order_types %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Delivery</span>
+              <small>Order delivered to the customer, no table</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_order_type_delivery"
+                {% if 'delivery' in config.restaurant.order_types %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <label>Default Order Type</label>
+            <select name="restaurant_default_order_type" class="config-input">
+              <option value="dine_in" {% if config.restaurant.default_order_type == 'dine_in' %}selected{% endif %}>Dine In</option>
+              <option value="takeaway" {% if config.restaurant.default_order_type == 'takeaway' %}selected{% endif %}>Takeaway</option>
+              <option value="delivery" {% if config.restaurant.default_order_type == 'delivery' %}selected{% endif %}>Delivery</option>
+            </select>
+            <span class="hint">Preselected when the screen opens</span>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Dine-in Must Have A Table</span>
+              <small>Blocks saving a dine-in order without a table</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_require_table"
+                {% if config.restaurant.require_table %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-chair"></i> Tables
+        </h3>
+        <div class="config-grid">
+          <div class="config-item" style="grid-column: 1 / -1">
+            <label>Tables (one per line: <code>Name, seats</code>)</label>
+            <textarea name="restaurant_tables" class="config-input" rows="8"
+              placeholder="T1, 4&#10;T2, 4&#10;Rooftop 1, 6">{% for t in config.restaurant.tables %}{{ t.no }}, {{ t.seats }}
+{% endfor %}</textarea>
+            <span class="hint">
+              Seats are optional (used only for the label on the table tile).
+              Removing a table here does not delete any order.
+            </span>
+          </div>
+
+          <div class="config-item">
+            <label>Order Lock (minutes)</label>
+            <input type="number" min="1" max="240" name="restaurant_lock_minutes"
+              class="config-input" value="{{ config.restaurant.lock_minutes|default:10 }}" />
+            <span class="hint">
+              While a waiter is editing an order, others cannot change it.
+              The lock is released automatically after this many minutes.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-table-cells-large"></i> Layout, Colours &amp; Pictures
+        </h3>
+        <div class="config-grid">
+          <div class="config-item">
+            <label>Item Tile Size</label>
+            <select name="restaurant_tile_size" class="config-input">
+              <option value="small" {% if config.restaurant.tile_size == 'small' %}selected{% endif %}>Small (more items on screen)</option>
+              <option value="medium" {% if config.restaurant.tile_size == 'medium' %}selected{% endif %}>Medium</option>
+              <option value="large" {% if config.restaurant.tile_size == 'large' %}selected{% endif %}>Large (easier to tap)</option>
+            </select>
+          </div>
+
+          <div class="config-item">
+            <label>Accent Colour (optional)</label>
+            <input type="text" name="restaurant_accent_color" class="config-input"
+              placeholder="#2563eb" value="{{ config.restaurant.accent_color|default:'' }}" />
+            <span class="hint">Blank follows the current theme colour</span>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Show Item Pictures</span>
+              <small>Uses the item thumbnail; "No image" is shown when missing</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_show_images"
+                {% if config.restaurant.show_images %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Show Prices On Tiles</span>
+              <small>Hide if waiters should only pick items</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_show_prices"
+                {% if config.restaurant.show_prices %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-keyboard"></i> Keyboard Shortcuts
+        </h3>
+        <div class="config-grid">
+          <div class="config-item">
+            <label>Search Box</label>
+            <input type="text" name="restaurant_key_search" class="config-input"
+              value="{{ config.restaurant.keys.search|default:'F2' }}" />
+          </div>
+          <div class="config-item">
+            <label>Hold Order</label>
+            <input type="text" name="restaurant_key_hold" class="config-input"
+              value="{{ config.restaurant.keys.hold|default:'F4' }}" />
+          </div>
+          <div class="config-item">
+            <label>Send KOT</label>
+            <input type="text" name="restaurant_key_kot" class="config-input"
+              value="{{ config.restaurant.keys.kot|default:'F5' }}" />
+          </div>
+          <div class="config-item">
+            <label>Payment</label>
+            <input type="text" name="restaurant_key_pay" class="config-input"
+              value="{{ config.restaurant.keys.pay|default:'F9' }}" />
+          </div>
+        </div>
+        <span class="hint">Separate two keys with a slash, e.g. <code>F5/Insert</code>.</span>
+      </div>
+
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-print"></i> KOT &amp; Bill Printing
+        </h3>
+        <div class="config-grid">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Print KOT</span>
+              <small>Prints only new items and cancellations</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_print_kot"
+                {% if config.restaurant.print_kot %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <label>KOT Copies</label>
+            <input type="number" min="1" max="5" name="restaurant_kot_copies"
+              class="config-input" value="{{ config.restaurant.kot_copies|default:1 }}" />
+          </div>
+
+          <div class="config-item">
+            <label>KOT Paper Size</label>
+            <select name="restaurant_kot_page_size" class="config-input">
+              <option value="thermal_58" {% if config.restaurant.kot_page_size == 'thermal_58' %}selected{% endif %}>Thermal 58mm</option>
+              <option value="thermal_80" {% if config.restaurant.kot_page_size == 'thermal_80' %}selected{% endif %}>Thermal 80mm</option>
+              <option value="a5" {% if config.restaurant.kot_page_size == 'a5' %}selected{% endif %}>A5</option>
+            </select>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Print Bill On Payment</span>
+              <small>Uses the POS invoice template</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="restaurant_print_bill"
+                {% if config.restaurant.print_bill %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <label>Bill Paper Size</label>
+            <select name="restaurant_bill_page_size" class="config-input">
+              <option value="" {% if not config.restaurant.bill_page_size %}selected{% endif %}>Use POS default</option>
+              <option value="thermal_58" {% if config.restaurant.bill_page_size == 'thermal_58' %}selected{% endif %}>Thermal 58mm</option>
+              <option value="thermal_80" {% if config.restaurant.bill_page_size == 'thermal_80' %}selected{% endif %}>Thermal 80mm</option>
+              <option value="a5" {% if config.restaurant.bill_page_size == 'a5' %}selected{% endif %}>A5</option>
+              <option value="a4" {% if config.restaurant.bill_page_size == 'a4' %}selected{% endif %}>A4</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Serial / Variation Tab -->
     <div id="tab-serial" class="tab-content">
       <div class="config-card">
         <h3 class="card-section-title">
