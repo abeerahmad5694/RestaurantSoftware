@@ -467,6 +467,22 @@ function renderCart() {
       .join("");
   }
 
+  // A newly added item must be visible even when the list is already scrolled:
+  // scroll to the bottom only when exactly one line was added, and keep the
+  // selected line in view when the selection moves.
+  const previousCount = state._cartCount || 0;
+  const count = state.items.length;
+  state._cartCount = count;
+  if (count === previousCount + 1) {
+    requestAnimationFrame(() => {
+      box.scrollTop = box.scrollHeight;
+    });
+  } else if (state.selected && state.selected !== state._cartSelected) {
+    const key = window.CSS && CSS.escape ? CSS.escape(state.selected) : String(state.selected).replace(/"/g, '\\"');
+    box.querySelector(`[data-line="${key}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  state._cartSelected = state.selected;
+
   const totals = cartTotals();
   $("tpItemTotal").textContent = money(totals.itemTotal);
   $("tpNetTotal").textContent = money(totals.net);
@@ -537,9 +553,11 @@ function renderTables() {
   box.innerHTML = tables
     .map((table) => {
       const mine = state.table_no === table.no && !!state.bill_no;
+      const current = state.table_no === table.no;
       const classes = [
         "tp-table",
         table.occupied ? (mine ? "is-mine" : "is-busy") : "is-free",
+        current ? "is-current" : "",
         table.order && table.order.locked_by ? "is-locked" : "",
       ]
         .filter(Boolean)
@@ -1548,15 +1566,19 @@ function accentInk(color) {
 
 async function boot() {
   const page = document.getElementById("tpPage");
+  // Set the accent on <html>: the payment / note modals are rendered outside
+  // #tpPage, so they must inherit the colour (and its readable text colour)
+  // from the document root, otherwise a filled button there would be blank.
+  const root = document.documentElement;
   if (REST.accent_color) {
-    page?.style.setProperty("--tp-accent", REST.accent_color);
+    root.style.setProperty("--tp-accent", REST.accent_color);
   }
   if (page) {
     const accent =
       (REST.accent_color || "").trim() ||
       getComputedStyle(page).getPropertyValue("--color-primary").trim();
     const ink = accentInk(accent);
-    if (ink) page.style.setProperty("--tp-accent-ink", ink);
+    if (ink) root.style.setProperty("--tp-accent-ink", ink);
   }
   const size = REST.tile_size || "medium";
   $("tpPage")?.classList.add(`tp-tiles-${size}`);

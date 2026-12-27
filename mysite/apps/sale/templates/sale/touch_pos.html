@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link href="{% static 'sale/css/touch_pos.css' %}?v=3" rel="stylesheet" />
+<link href="{% static 'sale/css/touch_pos.css' %}?v=4" rel="stylesheet" />
 {% endblock extra_css %}
 
 {% block content %}
@@ -19,7 +19,9 @@
         <span class="tp-pill tp-pill-open" id="tpOrderStatus">open</span>
         <span class="tp-order-meta" id="tpOrderTable">no table</span>
       </div>
-      <button type="button" class="tp-link-btn" id="tpNewOrder">New order</button>
+      <button type="button" class="tp-new-order" id="tpNewOrder" title="Start a fresh order (clears the cart)">
+        <i class="fa-solid fa-plus"></i> New order
+      </button>
     </div>
 
     <div class="tp-types" id="tpOrderTypes"></div>
@@ -187,7 +189,6 @@
       <div class="tp-pay-mode" id="tpPayModes">
         <button type="button" class="is-active" data-mode="cash">Cash</button>
         <button type="button" data-mode="card">Card / Bank</button>
-        <button type="button" data-mode="dual">Cash + Bank</button>
       </div>
     </div>
 
@@ -228,5 +229,5 @@
 
 {% block extra_js %}
 <script src="{% static 'invoice_designer/js/document_printer.js' %}?v=4"></script>
-<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=3"></script>
+<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=4"></script>
 {% endblock extra_js %}

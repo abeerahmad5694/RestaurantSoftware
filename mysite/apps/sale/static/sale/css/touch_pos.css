@@ -3,12 +3,19 @@
    so light / orange / dark themes work without extra rules.
    One accent variable (--tp-accent) is set from Settings → Touch POS. */
 
-.tp-page {
+/* The payment / note modals sit OUTSIDE <main id="tpPage">, so the accent
+   variables are declared for both scopes (and re-set from JS on <html>, so a
+   filled accent button can never end up with invisible white-on-white text). */
+.tp-page,
+.tp-modal {
   --tp-accent: var(--color-primary);
   /* Readable text colour for filled accent buttons (computed in touch_pos.js
      from the real accent colour, so a light accent never hides the label). */
   --tp-accent-ink: #fff;
-  --tp-tile-min: 138px;
+}
+
+.tp-page {
+  --tp-tile-min: 150px;
   --tp-tile-img: 100px;
   --tp-radius: 12px;
 
@@ -21,10 +28,31 @@
   font-size: 14px;
 }
 
-.tp-page.tp-tiles-small { --tp-tile-min: 108px; --tp-tile-img: 68px; }
-.tp-page.tp-tiles-large { --tp-tile-min: 184px; --tp-tile-img: 132px; }
+.tp-page.tp-tiles-small { --tp-tile-min: 118px; --tp-tile-img: 68px; }
+.tp-page.tp-tiles-large { --tp-tile-min: 196px; --tp-tile-img: 132px; }
 
 /* ── top bar ───────────────────────────────────────────── */
+.tp-new-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--tp-accent, var(--color-primary));
+  background: var(--tp-accent, var(--color-primary));
+  color: var(--tp-accent-ink, #fff);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), .32);
+  transition: transform .06s ease, filter .12s ease, box-shadow .12s ease;
+}
+.tp-new-order:hover { filter: brightness(1.06); box-shadow: 0 6px 18px rgba(var(--color-primary-rgb), .4); }
+.tp-new-order:active { transform: scale(.97); }
+.tp-new-order i { font-size: 12.5px; }
+
 .tp-bar {
   display: flex;
   align-items: center;
@@ -129,7 +157,12 @@
   flex: 1;
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr) minmax(330px, 400px) 264px;
+  /* One bounded row: each column scrolls inside itself instead of pushing the
+     layout taller than the screen (a long cart used to stretch the row, which
+     clipped the menu tiles instead of letting the grid scroll). */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
+  overflow: hidden;
 }
 
 @media (max-width: 1500px) {
@@ -230,11 +263,16 @@
 
 .tp-grid {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--tp-tile-min), 1fr));
   gap: 10px;
   align-content: start;
+  align-items: start;
+  /* never shrink a row to make things fit — scroll instead */
+  grid-auto-rows: max-content;
   padding-block-end: 8px;
 }
 
@@ -265,6 +303,8 @@
 .tp-tile-noimg {
   width: 100%;
   height: var(--tp-tile-img);
+  min-height: var(--tp-tile-img);
+  flex: 0 0 auto;
   border: 0;
   border-radius: 0;
   display: block;
@@ -283,7 +323,8 @@
 .tp-tile-name {
   border-top: 1px solid var(--tp-accent);
   padding: 7px 8px;
-  min-height: 34px;
+  flex: 0 0 auto;
+  min-height: 46px;
   font-size: 12.6px;
   font-weight: 650;
   line-height: 1.25;
@@ -354,7 +395,10 @@
 
 .tp-cart-rows {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
   padding: 6px 8px;
 }
 
@@ -578,6 +622,15 @@
 .tp-table.is-free { background: rgba(34, 197, 94, .1); border-color: #86efac; }
 .tp-table.is-busy { background: rgba(249, 115, 22, .13); border-color: #fdba74; }
 .tp-table.is-mine { background: rgba(var(--color-primary-rgb), .14); border-color: var(--tp-accent); }
+/* the table this POS is working on right now (even before the order is held) */
+.tp-table.is-current {
+  background: var(--tp-accent, var(--color-primary));
+  border-color: var(--tp-accent, var(--color-primary));
+  color: var(--tp-accent-ink, #fff);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), .3);
+  font-weight: 800;
+}
+.tp-table.is-current small { color: inherit; opacity: .85; }
 .tp-table.is-locked { opacity: .55; cursor: not-allowed; }
 
 .tp-orders {
@@ -681,6 +734,8 @@
   cursor: pointer;
 }
 .tp-pay-mode button {
+  padding: 12px 10px;
+  font-size: 13.5px;
   transition: background .12s ease, color .12s ease, border-color .12s ease, box-shadow .12s ease;
 }
 /* Hover: tinted accent, text stays in the normal text colour (never white-on-white) */
@@ -693,10 +748,11 @@
 .tp-pay-mode button.is-active,
 .tp-pay-mode button.is-active:hover,
 .tp-pay-mode button.is-active:focus-visible {
-  background: var(--tp-accent);
-  border-color: var(--tp-accent);
+  background: var(--tp-accent, var(--color-primary));
+  border-color: var(--tp-accent, var(--color-primary));
   color: var(--tp-accent-ink, #fff);
-  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), .28);
+  box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), .3);
+  font-weight: 800;
 }
 
 .tp-change {
