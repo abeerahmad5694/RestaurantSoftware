@@ -140,6 +140,64 @@
 }
 .tp-icon-btn:hover { color: var(--tp-accent); border-color: var(--tp-accent); }
 
+/* tables + open orders toggle (works on every screen size) */
+.tp-tables-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tp-tables-btn:hover { border-color: var(--tp-accent, var(--color-primary)); color: var(--tp-accent, var(--color-primary)); }
+.tp-tables-btn.is-open {
+  background: var(--tp-accent, var(--color-primary));
+  border-color: var(--tp-accent, var(--color-primary));
+  color: var(--tp-accent-ink, #fff);
+}
+.tp-tables-btn.is-open .tp-tables-count { background: rgba(255, 255, 255, .22); color: inherit; }
+.tp-tables-count {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--color-primary-rgb), .12);
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-panel-head-end { display: inline-flex; align-items: center; gap: 8px; }
+.tp-side-close {
+  display: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+}
+.tp-side-close:hover { color: var(--tp-accent, var(--color-primary)); border-color: var(--tp-accent, var(--color-primary)); }
+
+/* the tables column can be folded away on desktop to give the menu more room */
+@media (min-width: 1181px) {
+  .tp-page.is-side-hidden .tp-body { grid-template-columns: 108px minmax(0, 1fr) minmax(330px, 400px); }
+  .tp-page.is-side-hidden .tp-side { display: none; }
+}
+@media (min-width: 1181px) and (max-width: 1500px) {
+  .tp-page.is-side-hidden .tp-body { grid-template-columns: 100px minmax(0, 1fr) minmax(310px, 360px); }
+}
+
 /* ── lock banner ───────────────────────────────────────── */
 .tp-banner {
   padding: 8px 14px;
@@ -172,6 +230,7 @@
 @media (max-width: 1180px) {
   .tp-body { grid-template-columns: 92px minmax(0, 1fr) minmax(300px, 340px); }
   .tp-side { display: none; }
+  .tp-side-close { display: inline-flex; }
   .tp-side.is-open {
     display: flex;
     position: fixed;
@@ -769,20 +828,21 @@
 /* ── toast ─────────────────────────────────────────────── */
 .tp-toast {
   position: fixed;
-  inset-block-end: 20px;
-  inset-inline-start: 20px;
-  z-index: 6000;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  z-index: 9000;                 /* above every modal */
   background: #0f172a;
   color: #fff;
   border-radius: 11px;
   padding: 11px 16px;
   font-size: 13.5px;
+  font-weight: 600;
   box-shadow: 0 16px 38px rgba(0, 0, 0, .3);
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(-10px);
   transition: opacity .16s ease, transform .16s ease;
   pointer-events: none;
-  max-width: 380px;
+  max-width: min(380px, 88vw);
 }
 .tp-toast.is-on { opacity: 1; transform: translateY(0); }
 .tp-toast.is-error { background: #b91c1c; }
@@ -923,6 +983,8 @@
     height: calc(100vh - 48px);
     height: calc(100dvh - 48px);
   }
+  /* the app header is fixed at the top on phones */
+  .tp-toast { inset-block-start: 58px; inset-inline-end: 10px; }
 }
 
 /* ── phones ─────────────────────────────────────────────── */
@@ -934,6 +996,8 @@
   /* no order yet: the "+ New order" button already says it — drop the pill */
   .tp-page.is-no-order .tp-order-flag { display: none; }
   .tp-new-order { padding: 6px 10px; font-size: 11.5px; }
+  .tp-tables-btn { height: 32px; padding: 0 9px; gap: 5px; font-size: 12px; }
+  .tp-tables-label { display: none; }
   .tp-type { padding: 5px 9px; font-size: 12px; }
 
   .tp-catalog { padding: 6px; }

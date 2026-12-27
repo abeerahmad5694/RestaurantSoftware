@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link href="{% static 'sale/css/touch_pos.css' %}?v=5" rel="stylesheet" />
+<link href="{% static 'sale/css/touch_pos.css' %}?v=6" rel="stylesheet" />
 {% endblock extra_css %}
 
 {% block content %}
@@ -11,8 +11,12 @@
   {# ── top bar: order identity, order types, network state ──────────────── #}
   <header class="tp-bar">
     <div class="tp-bar-left">
-      <button type="button" class="tp-icon-btn" id="tpFloorBtn" title="Tables &amp; open orders">
+      <button type="button" class="tp-tables-btn" id="tpFloorBtn"
+              title="Show / hide the tables &amp; open orders section"
+              aria-controls="tpSide" aria-expanded="false">
         <i class="fa-solid fa-chair"></i>
+        <span class="tp-tables-label">Tables</span>
+        <span class="tp-tables-count" id="tpTablesBtnCount">—</span>
       </button>
       <div class="tp-order-flag">
         <span class="tp-order-no" id="tpOrderNo">New order</span>
@@ -134,7 +138,13 @@
       <div class="tp-panel">
         <div class="tp-panel-head">
           <span>Tables</span>
-          <span id="tpFreeCount">—</span>
+          <span class="tp-panel-head-end">
+            <span id="tpFreeCount">—</span>
+            <button type="button" class="tp-side-close" id="tpSideClose"
+                    title="Hide tables" aria-label="Hide tables">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
         </div>
         <div class="tp-tables" id="tpTables"></div>
       </div>
@@ -229,5 +239,5 @@
 
 {% block extra_js %}
 <script src="{% static 'invoice_designer/js/document_printer.js' %}?v=4"></script>
-<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=5"></script>
+<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=6"></script>
 {% endblock extra_js %}

@@ -537,7 +537,7 @@ function setOrderType(code) {
   renderOrderFlag();
   renderTables();
   if (code === "dine_in" && !state.table_no) {
-    toast("Pick a free table on the right");
+    promptForTable();
   }
 }
 
@@ -549,6 +549,8 @@ function renderTables() {
     box.innerHTML = '<div class="tp-cart-empty" style="padding:14px 6px">No tables configured.<br /><small>Settings → Touch POS → Tables</small></div>';
     const free = $("tpFreeCount");
     if (free) free.textContent = "—";
+    const btnCount = $("tpTablesBtnCount");
+    if (btnCount) btnCount.textContent = "—";
     return;
   }
 
@@ -577,11 +579,11 @@ function renderTables() {
     })
     .join("");
 
+  const freeCount = tables.filter((table) => !table.occupied).length;
   const free = $("tpFreeCount");
-  if (free) {
-    const freeCount = tables.filter((table) => !table.occupied).length;
-    free.textContent = `${freeCount}/${tables.length} free`;
-  }
+  if (free) free.textContent = `${freeCount}/${tables.length} free`;
+  const btnCount = $("tpTablesBtnCount");
+  if (btnCount) btnCount.textContent = `${freeCount}/${tables.length}`;
 }
 
 function renderOpenOrders(orders) {
@@ -774,7 +776,7 @@ async function saveOrder(mode) {
     return;
   }
   if (state.order_type === "dine_in" && REST.require_table !== false && !state.table_no) {
-    toast("Dine-in needs a table — pick one on the right", "error");
+    promptForTable("error");
     return;
   }
   if (!navigator.onLine) {
@@ -1249,13 +1251,13 @@ function renderLive() {
 
 document.addEventListener("click", async (event) => {
   // tapping anywhere outside the tables drawer closes it (phones / tablets)
-  const drawer = $("tpSide");
   if (
-    drawer?.classList.contains("is-open") &&
+    isNarrowLayout() &&
+    $("tpSide")?.classList.contains("is-open") &&
     !event.target.closest("#tpSide") &&
     !event.target.closest("#tpFloorBtn")
   ) {
-    drawer.classList.remove("is-open");
+    setSideDrawer(false);
   }
 
   // catalogue category
@@ -1446,16 +1448,76 @@ $("tpPayConfirm")?.addEventListener("click", confirmPayment);
 $("tpLockReload")?.addEventListener("click", () => loadOrder(state.bill_no));
 $("tpRefresh")?.addEventListener("click", refreshFloor);
 
+/* ── tables / open orders section ──────────────────────────────────────
+   Wide screens: the column can be folded away to give the menu more room.
+   Tablet/phone: the same button slides the panel in as a drawer over the
+   menu, so the layout always stays intact. */
+function isNarrowLayout() {
+  return window.matchMedia("(max-width: 1180px)").matches;
+}
+
+function sideDrawerOpen() {
+  const drawer = $("tpSide");
+  if (!drawer) return false;
+  return isNarrowLayout()
+    ? drawer.classList.contains("is-open")
+    : !$("tpPage")?.classList.contains("is-side-hidden");
+}
+
+function syncTablesButton() {
+  const btn = $("tpFloorBtn");
+  if (!btn) return;
+  const open = sideDrawerOpen();
+  btn.classList.toggle("is-open", open);
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function setSideDrawer(open) {
+  const drawer = $("tpSide");
+  const page = $("tpPage");
+  if (!drawer) return;
+  if (isNarrowLayout()) {
+    page?.classList.remove("is-side-hidden");
+    drawer.classList.toggle("is-open", !!open);
+  } else {
+    drawer.classList.remove("is-open");
+    // keep the normal four-column layout unless it was folded away
+    if (open) page?.classList.remove("is-side-hidden");
+    else page?.classList.add("is-side-hidden");
+  }
+  syncTablesButton();
+}
+
+/* Dine-in without a table: say where the tables are, and on a narrow screen
+   open the tables drawer instead of pointing "on the right". */
+function promptForTable(kind = "") {
+  if (isNarrowLayout()) {
+    setSideDrawer(true);
+    toast("Dine-in needs a table — pick one from the tables list", kind);
+  } else {
+    toast("Pick a free table on the right", kind);
+  }
+}
+
 /* On tablet/phone the tables panel is a drawer, so it must get out of the way
-   as soon as a table or an open order is picked. */
+   as soon as a table or an open order is picked. Nothing to do on desktop. */
 function closeSideDrawer() {
-  if (window.matchMedia("(max-width: 1180px)").matches) {
-    $("tpSide")?.classList.remove("is-open");
+  if (isNarrowLayout() && $("tpSide")?.classList.contains("is-open")) {
+    setSideDrawer(false);
   }
 }
 
 $("tpFloorBtn")?.addEventListener("click", () => {
-  $("tpSide")?.classList.toggle("is-open");
+  setSideDrawer(!sideDrawerOpen());
+});
+
+$("tpSideClose")?.addEventListener("click", () => setSideDrawer(false));
+
+window.addEventListener("resize", () => {
+  // switching between drawer and column mode must not leave a stale state
+  if (isNarrowLayout()) $("tpPage")?.classList.remove("is-side-hidden");
+  else $("tpSide")?.classList.remove("is-open");
+  syncTablesButton();
 });
 
 // keyboard: Enter in the search box adds the first match, Esc clears
@@ -1615,6 +1677,7 @@ async function boot() {
   await loadDeals();
   await loadCatalog();
   await refreshFloor();
+  syncTablesButton();
 
   // close orders whose invoice was saved but whose close call was lost
   if (navigator.onLine) {
