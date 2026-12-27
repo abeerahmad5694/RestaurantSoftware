@@ -13,7 +13,7 @@ import {
   refreshCartUI,
 } from "./cart.js";
 
-import { ReceiptModal } from "./waste/recept_modal.js";
+import { ReceiptModal } from "./waste/recept_modal.js?v=2";
 // import { features, get_features } from "./waste/pos_features.js";
 import {
   fetchBill,
@@ -48,6 +48,7 @@ import {
   multiline,
   directPrinting,
   barcodeScanCheckbox,
+  selectBankCombobox,
 } from "./dom_elements.js";
 
 let is_discount_per_item = true;
@@ -446,26 +447,38 @@ function getCookie(name) {
 
 // ________________________ Payment Mode UI Box Listener _____________________
 export function handlePaymentModeChange() {
-  if (paymentMode.value === "card") {
-    if (receivedAmountLabel)
-      receivedAmountLabel.textContent = "Received Card Amount (+)";
+  if (paymentMode.value.startsWith('110') || paymentMode.value === 'cash') {
+    if (receivedAmountLabel) {
+      receivedAmountLabel.textContent = "Received Cash Amount (+)";
+      receivedAmountLabel.style.color = "";
+    }
     if (changeAmountLabel) changeAmountLabel.textContent = "Change Amount";
-    if (cardDetails) cardDetails.style.display = "block";
-    if (cardNumber) cardNumber.focus();
-  } else if (paymentMode.value === "dual") {
+    if (cardDetails) cardDetails.style.display = "none";
+    if (cardNumber) cardNumber.value = "";
+    if (selectBankCombobox) selectBankCombobox.classList.add('hidden');
+  } 
+  
+  else if (paymentMode.value === "dual") {
     if (receivedAmountLabel)
       receivedAmountLabel.textContent =
-        "Enter Cash Amount. Remaining will take as Card (+)";
+        "Enter Cash Amount. Remaining will taken as Card (+)";
     if (receivedAmountLabel) receivedAmountLabel.style.color = "#d56262";
     if (changeAmountLabel)
       changeAmountLabel.textContent = "Taken as Bank Amount";
     if (cardDetails) cardDetails.style.display = "block";
-  } else {
-    if (receivedAmountLabel)
-      receivedAmountLabel.textContent = "Received Cash Amount (+)";
+    if (selectBankCombobox) selectBankCombobox.classList.remove('hidden');
+
+  } 
+  
+  else {
+    if (receivedAmountLabel) {
+      receivedAmountLabel.textContent = "Received Card Amount (+)";
+      receivedAmountLabel.style.color = "";
+    }
     if (changeAmountLabel) changeAmountLabel.textContent = "Change Amount";
-    if (cardDetails) cardDetails.style.display = "none";
-    if (cardNumber) cardNumber.value = "";
+    if (cardDetails) cardDetails.style.display = "block";
+    if (cardNumber) cardNumber.focus();
+    if (selectBankCombobox) selectBankCombobox.classList.add('hidden');
   }
 }
 
@@ -508,7 +521,11 @@ function resetUI() {
 
   if (cardDetails) cardDetails.style.display = "none";
   if (cardNumber) cardNumber.value = "";
-  if (paymentMode) paymentMode.value = "cash";
+  if (paymentMode) {
+    const defaultCashAcc = String(window.getDefaultAccount?.("default_cash_acc", 110000001) ?? "110000001");
+    paymentMode.value = paymentMode.querySelector(`option[value="${defaultCashAcc}"]`) ? defaultCashAcc : "cash";
+    handlePaymentModeChange();
+  }
 }
 
 export {

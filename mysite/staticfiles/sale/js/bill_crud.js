@@ -1,5 +1,5 @@
 import { openDynamicVoucherModal } from "/static/myledger/js/modals/dynamic_voucher_modal.js";
-import { ReceiptModal } from "./waste/recept_modal.js";
+import { ReceiptModal } from "./waste/recept_modal.js?v=2";
 import { buildBillPayload } from "./payload.js";
 import {
   getCart,
@@ -18,6 +18,7 @@ import {
 import {
   hidden_bill_no,
   paymentMode,
+  selectBank,
   cardDetails,
   cardNumber,
   old_inv_search,
@@ -50,10 +51,10 @@ let Edit_voucher_no = null;
 let offline_bill_no = 10000;
 // Payment Mode helper mapping Cash=1, Bank=2, Dual=3 for standard Django Invoice CheckConstraints
 function mapPaymentMode(val) {
-  if (val === "cash") return 1;
-  if (val === "card" || val === "bank") return 2;
-  if (val === "dual") return 3;
-  return 1;
+  // if (val === "dual") return 'dual';
+  // if (val === "cash") return ;
+  // if (val === "card" || val === "bank") return 2;
+  return String(val);
 }
 
 async function save_bill(e) {
@@ -123,6 +124,12 @@ async function save_bill(e) {
   //   "after DocumentPrinter", payload,
   // )
   // return
+
+
+  console.log('offline',payload);
+  // exit();
+  
+  
 
   try {
     const isOnlineSoftware =
@@ -264,7 +271,11 @@ function New_bill(e) {
   if (hidden_bill_no) hidden_bill_no.value = "";
   if (cardDetails) cardDetails.style.display = "none";
   if (cardNumber) cardNumber.value = "";
-  paymentMode.value = "cash";
+  if (paymentMode) {
+    const defaultCashAcc = String(window.getDefaultAccount?.("default_cash_acc", 110000001) ?? "110000001");
+    paymentMode.value = paymentMode.querySelector(`option[value="${defaultCashAcc}"]`) ? defaultCashAcc : "cash";
+    handlePaymentModeChange();
+  }
   searchInput.value = "";
   if (lastBillAmount.textContent.startsWith("Client")) {
     lastBillAmount.innerHTML = "Last Bill Amount = " + 0;
@@ -356,16 +367,25 @@ async function fetchBill(
       await loadBillIntoCart(data.data);
 
       const bill = data.data;
-      if (bill.header_payment_mode == 1) {
-        paymentMode.value = "cash";
-        receivedAmount.value = bill.header_total_paid || 0;
-      } else if (bill.header_payment_mode == 2) {
-        paymentMode.value = "card";
-        receivedAmount.value = bill.header_total_paid || 0;
-      } else if (bill.header_payment_mode == 3) {
+      const rawMode = String(bill.header_payment_mode || "");
+      const defaultCashAcc = String(window.getDefaultAccount?.("default_cash_acc", 110000001) ?? "110000001");
+      if (rawMode === "dual" || rawMode == 3) {
         paymentMode.value = "dual";
         receivedAmount.value = bill.header_cash_paid || 0;
-        changeAmount.value = bill.header_card_paid || 0;
+        if (changeAmount) changeAmount.value = bill.header_bank_paid || bill.header_card_paid || 0;
+        if (selectBank && bill.header_bank_name) {
+          selectBank.value = String(bill.header_bank_name);
+        }
+      } else if (rawMode.startsWith("111") || rawMode == 2) {
+        const bankOption = Array.from(paymentMode.options).find(o => o.value === rawMode)
+          || Array.from(paymentMode.options).find(o => o.value.startsWith("111"));
+        paymentMode.value = bankOption ? bankOption.value : rawMode;
+        receivedAmount.value = bill.header_total_paid || 0;
+      } else {
+        paymentMode.value = paymentMode.querySelector(`option[value="${rawMode}"]`)
+          ? rawMode
+          : (paymentMode.querySelector(`option[value="${defaultCashAcc}"]`) ? defaultCashAcc : "cash");
+        receivedAmount.value = bill.header_total_paid || 0;
       }
       handlePaymentModeChange();
       if (cardNumber)

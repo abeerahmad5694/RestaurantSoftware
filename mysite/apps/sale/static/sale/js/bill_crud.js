@@ -1,5 +1,5 @@
 import { openDynamicVoucherModal } from "/static/myledger/js/modals/dynamic_voucher_modal.js";
-import { ReceiptModal } from "./waste/recept_modal.js";
+import { ReceiptModal } from "./waste/recept_modal.js?v=2";
 import { buildBillPayload } from "./payload.js";
 import {
   getCart,

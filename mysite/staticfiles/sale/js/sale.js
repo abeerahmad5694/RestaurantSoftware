@@ -1,6 +1,7 @@
 import { openDynamicVoucherModal } from "/static/myledger/js/modals/dynamic_voucher_modal.js";
-import { ReceiptModal } from "./waste/recept_modal.js";
+import { ReceiptModal } from "./waste/recept_modal.js?v=2";
 import smart_search from "./search_product_modal.js";
+
 import {
   fetchBill,
   save_bill,
@@ -67,6 +68,7 @@ import {
   getAllCartRows,
   getCartRowById,
   btnSearch,
+  selectBank,
 } from "./dom_elements.js";
 import {
   saveBillOffline,
@@ -76,13 +78,64 @@ import {
 } from "./indexdb_crud.js";
 // import { features, get_features } from "./waste/pos_features.js";
 import { POS_MAPPING } from "/static/sale/js/config/constants.js";
+import { get_all_banks } from "/static/myglobal/js/apis/get_all_banks.js";
 
 let allowSync = true;
+
+
+
+
+
+
+export async function loadBanks() {
+    console.log('loadbanks')
+    const banks = await get_all_banks();
+    if (!banks || !paymentMode) return alert('No Bank Found');
+    if (!banks || !selectBank) return alert('No Bank Found');
+
+
+    paymentMode.innerHTML =  `<option value="${window.getDefaultAccount('default_cash_acc', 110000001)}" selected>Cash</option>`;
+    paymentMode.innerHTML +=  `<option value="dual">Dual</option>`;
+
+    banks.forEach(bank => {
+        // const option = document.createElement('option');
+        // option.value = bank.ACC_CODE;
+        // option.textContent = bank.ACC_NAME;
+        // paymentMode.appendChild(option);
+        // selectBank.appendChild(option);
+
+        // Payment Mode dropdown
+        const paymentOption = document.createElement('option');
+        paymentOption.value = bank.ACC_CODE;
+        paymentOption.textContent = bank.ACC_NAME;
+        paymentMode.appendChild(paymentOption);
+
+        // Select Bank dropdown
+        const bankOption = document.createElement('option');
+        bankOption.value = bank.ACC_CODE;
+        bankOption.textContent = bank.ACC_NAME;
+        selectBank.appendChild(bankOption);
+        
+    });
+    // banks.forEach(bank => {
+    //     const option = document.createElement('option');
+    //     option.value = bank.ACC_CODE;
+    //     option.textContent = bank.ACC_NAME;
+    //     selectBank.appendChild(option);
+    // });
+}
+
+
+
+
 
 document.addEventListener("DOMContentLoaded", async () => {
   if(!window.companyConfigurations){
     await window.loadCompanyConfigurations();
   }
+
+  await loadBanks()
+  
     
   // console.log('adkfjalkjfdlksjfklj/')
   // Load inventory into IndexedDB on load if not present

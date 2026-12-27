@@ -51,9 +51,8 @@
         }
 
         /* --- Receipt Styling (The content inside the modal) --- */
-        /* NOTE: The actual receipt content is styled using INLINE CSS in receipt_modal.js 
-           for compatibility with QZ-Tray's HTML printing mode. The styles below are 
-           only for the preview modal itself. */
+        /* NOTE: The receipt content and its print sheet are built in receipt_modal.js.
+           These styles are the ones the preview AND the printed receipt both use. */
         .receipt-container {
             padding-top: 20px;
         }
@@ -180,3 +179,41 @@
 
 
         .total-label small { font-size: 0.7em; }
+
+/* --- Printing ---
+   The receipt is printed from a hidden iframe that holds only the receipt, so
+   nothing else on the till can reach the paper. The rules below are only a
+   safety net for the case where the browser prints the whole page instead
+   (Ctrl+P, or a blocked iframe print). No QZ-Tray / no plugins involved. */
+@media print {
+    body * {
+        visibility: hidden !important;
+    }
+
+    #receipt-modal,
+    #receipt-modal * {
+        visibility: visible !important;
+    }
+
+    #receipt-modal {
+        position: absolute !important;
+        inset: 0;
+        background: #fff !important;
+        overflow: visible !important;
+    }
+
+    .modal-content-container {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+    }
+
+    .close,
+    .modal-actions,
+    #receipt-message {
+        display: none !important;
+    }
+}

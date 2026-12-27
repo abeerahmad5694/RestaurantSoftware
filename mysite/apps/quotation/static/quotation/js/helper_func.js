@@ -13,7 +13,7 @@ import {
   refreshCartUI
 } from "./cart.js";
 
-import { ReceiptModal } from "./waste/recept_modal.js";
+import { ReceiptModal } from "./waste/recept_modal.js?v=2";
 import { features, get_features } from "./waste/pos_features.js";
 import {
   fetchBill,
