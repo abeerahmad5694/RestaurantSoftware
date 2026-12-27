@@ -5,8 +5,11 @@
 
 .tp-page {
   --tp-accent: var(--color-primary);
-  --tp-tile-min: 132px;
-  --tp-tile-img: 62px;
+  /* Readable text colour for filled accent buttons (computed in touch_pos.js
+     from the real accent colour, so a light accent never hides the label). */
+  --tp-accent-ink: #fff;
+  --tp-tile-min: 138px;
+  --tp-tile-img: 100px;
   --tp-radius: 12px;
 
   height: calc(100vh - 58px);
@@ -18,8 +21,8 @@
   font-size: 14px;
 }
 
-.tp-page.tp-tiles-small { --tp-tile-min: 104px; --tp-tile-img: 46px; }
-.tp-page.tp-tiles-large { --tp-tile-min: 176px; --tp-tile-img: 86px; }
+.tp-page.tp-tiles-small { --tp-tile-min: 108px; --tp-tile-img: 68px; }
+.tp-page.tp-tiles-large { --tp-tile-min: 184px; --tp-tile-img: 132px; }
 
 /* ── top bar ───────────────────────────────────────────── */
 .tp-bar {
@@ -235,39 +238,40 @@
   padding-block-end: 8px;
 }
 
+/* Menu tile: picture edge-to-edge on top, name strip underneath separated by a
+   line in the accent (primary) colour. No price on the tile — the price lives
+   in the cart, so the tile stays a clean picture + name card. */
 .tp-tile {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
   align-items: stretch;
-  padding: 8px;
-  border: 1px solid var(--border-color);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--tp-accent);
   border-radius: var(--tp-radius);
   background: var(--bg-surface);
   cursor: pointer;
   color: var(--text-main);
   font-family: inherit;
-  text-align: start;
+  text-align: center;
   transition: border-color .12s ease, transform .06s ease, box-shadow .12s ease;
-  min-height: 96px;
 }
-.tp-tile:hover { border-color: var(--tp-accent); box-shadow: 0 4px 14px var(--shadow-color); }
+.tp-tile:hover { box-shadow: 0 6px 16px var(--shadow-color); transform: translateY(-1px); }
 .tp-tile:active { transform: scale(.985); }
 
-.tp-tile-img {
-  width: 100%;
-  height: var(--tp-tile-img);
-  border-radius: 9px;
-  object-fit: cover;
-  background: rgba(148, 163, 184, .14);
-  display: block;
-}
+.tp-tile-img,
 .tp-tile-noimg {
   width: 100%;
   height: var(--tp-tile-img);
-  border-radius: 9px;
+  border: 0;
+  border-radius: 0;
+  display: block;
+  object-fit: cover;
   background: rgba(148, 163, 184, .14);
+}
+.tp-tile-noimg {
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -277,22 +281,20 @@
 }
 
 .tp-tile-name {
-  font-size: 12.8px;
-  font-weight: 600;
-  line-height: 1.3;
+  border-top: 1px solid var(--tp-accent);
+  padding: 7px 8px;
+  min-height: 34px;
+  font-size: 12.6px;
+  font-weight: 650;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.tp-tile-price {
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  font-weight: 600;
-}
 
-.tp-tile-deal { border-color: #fcd34d; }
+.tp-tile-deal { border-color: #f59e0b; }
+.tp-tile-deal .tp-tile-name { border-top-color: #f59e0b; }
 .tp-tile-deal::after {
   content: "DEAL";
   position: absolute;
@@ -678,7 +680,24 @@
   font-weight: 700;
   cursor: pointer;
 }
-.tp-pay-mode button.is-active { background: var(--tp-accent); border-color: var(--tp-accent); color: #fff; }
+.tp-pay-mode button {
+  transition: background .12s ease, color .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+/* Hover: tinted accent, text stays in the normal text colour (never white-on-white) */
+.tp-pay-mode button:hover:not(.is-active) {
+  background: rgba(var(--color-primary-rgb), .12);
+  border-color: var(--tp-accent);
+  color: var(--text-main);
+}
+/* Selected: filled accent with an ink colour picked for contrast in touch_pos.js */
+.tp-pay-mode button.is-active,
+.tp-pay-mode button.is-active:hover,
+.tp-pay-mode button.is-active:focus-visible {
+  background: var(--tp-accent);
+  border-color: var(--tp-accent);
+  color: var(--tp-accent-ink, #fff);
+  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), .28);
+}
 
 .tp-change {
   display: flex;

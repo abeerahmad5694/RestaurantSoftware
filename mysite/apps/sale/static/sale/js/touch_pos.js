@@ -202,7 +202,12 @@ async function loadCatalog() {
       prod_name: row.prod_name,
       price: num(row.base_price),
       category: row.category_name || row.category || "Uncategorised",
-      image: row.prod_picture_thumb_url || "",
+      // Thumb first, then the full picture, then the raw stored path — an item
+      // whose thumbnail was never generated must still show its photo.
+      image:
+        row.prod_picture_thumb_url ||
+        row.prod_picture_url ||
+        (row.prod_picture ? `/media/${String(row.prod_picture).replace(/^\/+/, "")}` : ""),
       // A deal may be flagged on the item, or known only from the deals API.
       is_deal: !!row.is_deal || !!state.deals[String(row.inv_id)],
       uom: row.base_uom_name || "",
@@ -293,7 +298,6 @@ function renderGrid() {
   if (!grid) return;
 
   const rows = visibleItems();
-  const showPrices = REST.show_prices !== false;
   const showImages = REST.show_images !== false;
 
   if (!state.itemsCatalog.length) {
@@ -320,15 +324,15 @@ function renderGrid() {
   const capped = rows.slice(0, MAX_TILES);
   grid.innerHTML = capped
     .map((row) => {
-      const price = row.is_deal ? dealPrice(row.inv_id, row.price) : row.price;
+      // Picture + name only. The price is intentionally NOT on the tile — it
+      // shows in the cart, so the card stays a clean picture/name block.
       const img = showImages && row.image
         ? `<img class="tp-tile-img" src="${escapeHtml(row.image)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'tp-tile-noimg',textContent:'No image'}))" />`
         : `<div class="tp-tile-noimg"><i class="fa-regular fa-image"></i> No image</div>`;
       return `<button type="button" class="tp-tile${row.is_deal ? " tp-tile-deal" : ""}"
-                data-inv="${escapeHtml(row.inv_id)}" title="${escapeHtml(row.prod_name)}">
+                data-inv="${escapeHtml(row.inv_id)}" title="${escapeHtml(row.prod_name)}${showImages && row.image ? ` — ${escapeHtml(money(row.is_deal ? dealPrice(row.inv_id, row.price) : row.price))}` : ""}">
           ${img}
           <span class="tp-tile-name">${escapeHtml(row.prod_name)}</span>
-          ${showPrices ? `<span class="tp-tile-price">${money(price)}</span>` : ""}
         </button>`;
     })
     .join("");
@@ -1529,9 +1533,30 @@ function tickClock() {
 
 /* ──────────────────────────────── boot ───────────────────────────────── */
 
+/* Pick black or white text for a filled accent button, so "selected" payment
+   modes stay readable even when the accent is a light colour. */
+function accentInk(color) {
+  const raw = String(color || "").trim().replace("#", "");
+  const hex = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
+  if (!/^[0-9a-f]{6}$/i.test(hex)) return "";
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? "#101828" : "#ffffff";
+}
+
 async function boot() {
+  const page = document.getElementById("tpPage");
   if (REST.accent_color) {
-    document.getElementById("tpPage")?.style.setProperty("--tp-accent", REST.accent_color);
+    page?.style.setProperty("--tp-accent", REST.accent_color);
+  }
+  if (page) {
+    const accent =
+      (REST.accent_color || "").trim() ||
+      getComputedStyle(page).getPropertyValue("--color-primary").trim();
+    const ink = accentInk(accent);
+    if (ink) page.style.setProperty("--tp-accent-ink", ink);
   }
   const size = REST.tile_size || "medium";
   $("tpPage")?.classList.add(`tp-tiles-${size}`);
