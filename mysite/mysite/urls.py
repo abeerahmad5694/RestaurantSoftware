@@ -34,6 +34,7 @@ urlpatterns = [
     path('barcode-designer/', include('apps.barcode_designer.urls')),
     path('purchase/', include('apps.purchase.urls')),
     path('configuration/', include('apps.configuration.urls')),
+    path('mobile/', include('apps.configuration.urls_mobile')),   # Android app: info / download / ping
     path('myglobal/', include('apps.myglobal.urls')),
     path('users/', include('apps.users.urls')),
     path('mysearch/', include('apps.mysearch.urls')),

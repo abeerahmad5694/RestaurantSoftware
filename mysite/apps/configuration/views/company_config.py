@@ -7,6 +7,9 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
+from django.core.files.storage import default_storage
+from django.utils import timezone
+import time
 
 from apps.configuration.models import CompanyConfiguration, Branch, Company
 from apps.configuration.selectors import (
@@ -15,6 +18,12 @@ from apps.configuration.selectors import (
     get_company_config,
     get_default_accounts,
 )
+from apps.configuration.views.mobile_app import (
+    apk_size,
+    human_size,
+    suggested_server_urls,
+)
+from django.urls import reverse
 
 
 
@@ -226,6 +235,49 @@ def company_config_view(request):
             'require_table': request.POST.get('restaurant_require_table') == 'on',
         }
 
+        # ── Mobile app (Android APK) ────────────────────────────────────
+        # The APK itself is uploaded here and then serves through
+        # /mobile/app/download/. `server_url` is the address the app opens;
+        # blank means "use the address the browser is on".
+        old_mobile = ((config_instance.config_data or {}).get('mobile') or {}) if config_instance else {}
+        mobile_config = {
+            'enabled': request.POST.get('mobile_enabled') == 'on',
+            'show_button': request.POST.get('mobile_show_button') == 'on',
+            'app_name': (request.POST.get('mobile_app_name') or 'Alpha POS').strip()[:40] or 'Alpha POS',
+            'version': (request.POST.get('mobile_version') or '').strip()[:20],
+            'server_url': (request.POST.get('mobile_server_url') or '').strip()[:200],
+            'apk_file': old_mobile.get('apk_file') or '',
+            'apk_size': old_mobile.get('apk_size') or 0,
+            'apk_updated_at': old_mobile.get('apk_updated_at') or '',
+        }
+
+        if request.POST.get('mobile_apk_remove') == 'on' and mobile_config['apk_file']:
+            try:
+                default_storage.delete(mobile_config['apk_file'])
+            except Exception:
+                pass
+            mobile_config.update({'apk_file': '', 'apk_size': 0, 'apk_updated_at': ''})
+
+        uploaded_apk = request.FILES.get('mobile_apk_file')
+        if uploaded_apk:
+            if not uploaded_apk.name.lower().endswith('.apk'):
+                messages.error(request, 'The mobile app file must be an .apk build.')
+            else:
+                if mobile_config['apk_file']:
+                    try:
+                        default_storage.delete(mobile_config['apk_file'])
+                    except Exception:
+                        pass
+                version = mobile_config['version'] or 'latest'
+                safe_version = ''.join(ch for ch in version if ch.isalnum() or ch in '.-_') or 'latest'
+                stored_name = default_storage.save(
+                    f'mobile/alphapos-{safe_version}-{int(time.time())}.apk',
+                    uploaded_apk,
+                )
+                mobile_config['apk_file'] = stored_name
+                mobile_config['apk_size'] = uploaded_apk.size
+                mobile_config['apk_updated_at'] = timezone.now().isoformat(timespec='seconds')
+
         full_config_data = {
             'pos': pos_config,
             'purchase': purchase_config,
@@ -235,6 +287,7 @@ def company_config_view(request):
             'general': general_config,
             'dashboard': dashboard_config,
             'restaurant': restaurant_config,
+            'mobile': mobile_config,
         }
 
         if not config_instance:
@@ -286,8 +339,6 @@ def company_config_view(request):
     
     categories_list = ItemCategory.objects.filter(company=company).values('id','name')
 
-    print('merged_config',merged_config)
-    
     context = {
         'company': company,
         'branch': branch,
@@ -298,6 +349,10 @@ def company_config_view(request):
         'serial_fields_json_str': serial_fields_json_str,  # NEW
         'business_type_choices': BUSINESS_TYPE_CHOICES,
         'is_superuser': request.user.is_superuser,
+        'mobile_suggested_urls': suggested_server_urls(request),
+        'mobile_detected_url': request.build_absolute_uri('/'),
+        'mobile_apk_url': reverse('mobile_app_download') if (merged_config.get('mobile') or {}).get('apk_file') else '',
+        'mobile_apk_size_text': human_size(apk_size(merged_config.get('mobile') or {})),
     }
     
     return render(request, 'configuration/company_config.html', context)

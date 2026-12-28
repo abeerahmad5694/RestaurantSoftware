@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The software runs on the shop's own PC over plain http://<lan-ip>:8000,
+     so cleartext must be allowed. User-installed certificates are trusted too
+     in case the server is later put behind a self-signed https address. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

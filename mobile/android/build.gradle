@@ -1,0 +1,4 @@
+// Build the APK:  ./gradlew assembleDebug   (or open this folder in Android Studio)
+plugins {
+    id 'com.android.application' version '8.1.4' apply false
+}

@@ -308,6 +308,111 @@
     color: #1e293b;
     cursor: pointer;
   }
+  /* ─── Mobile App tab ─────────────────────────────────────────── */
+  .mob-urls {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .mob-urls-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+  }
+  .mob-url-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    cursor: pointer;
+  }
+  .mob-url-chip:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+  .mob-note {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #475569;
+    background: #f1f5f9;
+    border-left: 3px solid #2563eb;
+    padding: 10px 12px;
+    border-radius: 6px;
+    line-height: 1.6;
+  }
+  .mob-note code {
+    background: #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  .mob-note-empty {
+    border-left-color: #f59e0b;
+    background: #fffbeb;
+  }
+  .mob-current {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #f8fafc;
+  }
+  .mob-current-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mob-current-info > i {
+    font-size: 26px;
+    color: #22c55e;
+  }
+  .mob-current-info strong {
+    display: block;
+    font-size: 14px;
+    color: #0f172a;
+  }
+  .mob-current-info small {
+    font-size: 12px;
+    color: #64748b;
+  }
+  .mob-current-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .mob-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mob-btn:hover { background: #1d4ed8; }
+  .mob-remove {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #b91c1c;
+  }
 </style>
 {% endblock %} {% block content %}
 <div class="config-container">
@@ -377,7 +482,7 @@
   </div>
 
   <!-- Main Configuration Form -->
-  <form method="POST" id="companyConfigForm">
+  <form method="POST" id="companyConfigForm" enctype="multipart/form-data">
     {% csrf_token %}
 
     <!-- Tab Navigation -->
@@ -431,6 +536,14 @@
         onclick="switchTab('tab-touch')"
       >
         <i class="fas fa-tablet-screen-button"></i> Touch POS
+      </button>
+
+      <button
+        type="button"
+        class="erp-tab-btn"
+        onclick="switchTab('tab-mobile')"
+      >
+        <i class="fas fa-mobile-screen-button"></i> Mobile App
       </button>
 
       <button
@@ -1284,6 +1397,137 @@
       </div>
     </div>
 
+    <!-- 8. Mobile App Tab -->
+    <div id="tab-mobile" class="tab-content">
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-mobile-screen-button"></i> Android App
+        </h3>
+        <div class="config-grid">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Enable Mobile App</span>
+              <small>Lets the download button below the sidebar work</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="mobile_enabled"
+                {% if config.mobile.enabled %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span>Show download button in the sidebar</span>
+              <small>The mobile icon at the bottom of the sidebar</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="mobile_show_button"
+                {% if config.mobile.show_button %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="config-item">
+            <label>App Name</label>
+            <input type="text" name="mobile_app_name" class="config-input"
+              maxlength="40" value="{{ config.mobile.app_name }}"
+              placeholder="Alpha POS" />
+            <span class="hint">Shown in the app's title and in the download prompt</span>
+          </div>
+
+          <div class="config-item">
+            <label>App Version</label>
+            <input type="text" name="mobile_version" class="config-input"
+              maxlength="20" value="{{ config.mobile.version }}"
+              placeholder="1.0.0" />
+            <span class="hint">Keep it the same as the APK you upload, e.g. 1.0.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fas fa-link"></i> Server Address the App Opens
+        </h3>
+        <div class="config-grid">
+          <div class="config-item">
+            <label>Server URL</label>
+            <input type="text" name="mobile_server_url" class="config-input"
+              maxlength="200" value="{{ config.mobile.server_url }}"
+              placeholder="{{ mobile_detected_url }}" />
+            <span class="hint">
+              Leave blank to always serve the address the browser is using right now.
+              The phone must be on the same network and able to open this address.
+            </span>
+          </div>
+        </div>
+
+        {% if mobile_suggested_urls %}
+        <div class="mob-urls">
+          <span class="mob-urls-label">Detected on this machine — tap to copy:</span>
+          {% for url in mobile_suggested_urls %}
+          <button type="button" class="mob-url-chip" data-url="{{ url }}">
+            <i class="fas fa-copy"></i> {{ url }}
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <p class="mob-note">
+          <i class="fas fa-circle-info"></i>
+          When this machine's IP changes, update this field and save. Then in the
+          app tap the gear in the corner → <strong>Change server</strong>, or open the
+          <code>alphapos://connect?url=...</code> link. No rebuild needed.
+        </p>
+      </div>
+
+      <div class="config-card">
+        <h3 class="card-section-title">
+          <i class="fab fa-android"></i> Published APK
+        </h3>
+
+        {% if config.mobile.apk_file %}
+        <div class="mob-current">
+          <div class="mob-current-info">
+            <i class="fab fa-android"></i>
+            <div>
+              <strong>{{ config.mobile.app_name }}{% if config.mobile.version %} v{{ config.mobile.version }}{% endif %}</strong>
+              <small>
+                {{ mobile_apk_size_text|default:"—" }}
+                {% if config.mobile.apk_updated_at %} · published {{ config.mobile.apk_updated_at }}{% endif %}
+              </small>
+            </div>
+          </div>
+          <div class="mob-current-actions">
+            <a class="mob-btn" href="{{ mobile_apk_url }}" target="_blank">
+              <i class="fas fa-download"></i> Download
+            </a>
+            <label class="mob-remove">
+              <input type="checkbox" name="mobile_apk_remove" />
+              <span>Remove</span>
+            </label>
+          </div>
+        </div>
+        {% else %}
+        <p class="mob-note mob-note-empty">
+          <i class="fas fa-triangle-exclamation"></i>
+          No APK published yet. Build the app once (see
+          <code>mobile/android/README.md</code>) and upload the file below.
+        </p>
+        {% endif %}
+
+        <div class="config-grid" style="margin-top: 14px">
+          <div class="config-item">
+            <label>{% if config.mobile.apk_file %}Replace APK{% else %}Upload APK{% endif %}</label>
+            <input type="file" name="mobile_apk_file" accept=".apk"
+              class="config-input" />
+            <span class="hint">.apk only — Google Drive / WhatsApp copies may be renamed, check the extension</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 7. Serial / Variation Tab -->
     <div id="tab-serial" class="tab-content">
       <div class="config-card">
@@ -1989,6 +2233,26 @@
 
 
 
+
+    // Mobile app tab: tap a detected address to copy it
+    document.querySelectorAll('.mob-url-chip').forEach(chip => {
+        chip.addEventListener('click', async () => {
+            const url = chip.dataset.url;
+            try {
+                await navigator.clipboard.writeText(url);
+            } catch (e) {
+                const tmp = document.createElement('textarea');
+                tmp.value = url;
+                document.body.appendChild(tmp);
+                tmp.select();
+                document.execCommand('copy');
+                tmp.remove();
+            }
+            const original = chip.innerHTML;
+            chip.innerHTML = '<i class="fas fa-check"></i> Copied';
+            setTimeout(() => { chip.innerHTML = original; }, 1400);
+        });
+    });
 
     function switchTab(tabId) {
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));

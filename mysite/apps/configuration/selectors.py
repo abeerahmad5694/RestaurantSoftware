@@ -106,6 +106,19 @@ DEFAULT_CONFIG_DATA = {
         'default_order_type': 'dine_in',
         'require_table': True,
     },
+    # Android app (the sidebar "Get Mobile App" button publishes the APK that
+    # is stored here). server_url is the address the app opens; blank means
+    # "use whatever address the browser is using right now".
+    'mobile': {
+        'enabled': True,
+        'show_button': True,
+        'app_name': 'Alpha POS',
+        'version': '',
+        'server_url': '',
+        'apk_file': '',          # path inside MEDIA_ROOT, e.g. mobile/alphapos-1.0.0.apk
+        'apk_size': 0,
+        'apk_updated_at': '',
+    },
     'dashboard': {
         'default_period': 'today',
     },

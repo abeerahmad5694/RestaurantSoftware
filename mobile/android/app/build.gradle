@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.alphapos.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.alphapos.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"   // keep the same as Settings -> Mobile App -> App Version
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// No external dependencies on purpose: the app is a thin, reliable WebView
+// shell (framework WebView + framework Activity), so the build never depends
+// on AndroidX downloads and stays small and stable.

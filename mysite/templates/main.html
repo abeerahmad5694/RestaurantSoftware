@@ -602,6 +602,14 @@
 
 
 
+                <!-- Mobile app: asks for confirmation, then downloads the APK -->
+                <button type="button" id="mobileAppBtn"
+                    class="sb-label ml-auto text-[var(--text-sidebar)] hover:text-[var(--text-sidebar-active)] cursor-pointer flex-shrink-0"
+                    style="color:white;" data-tip="Mobile App"
+                    title="Get the Android app">
+                    <span class="nav-icon"><i class="fa-solid fa-mobile-screen-button"></i></span>
+                </button>
+
                 {% if is_super_user %}
                     <!-- In your Settings > Company Policies page -->
                     <button onclick="openLicenseModal()" class="sb-label ml-auto text-[var(--text-sidebar)] hover:text-[var(--text-sidebar-active)] cursor-pointer flex-shrink-0
@@ -1124,6 +1132,8 @@
 
             })();
         </script>
+
+        <script src="{% static 'js/mobile_app.js' %}?v=1"></script>
     </body>
 
     </html>

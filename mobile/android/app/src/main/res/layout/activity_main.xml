@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#ffffff">
+
+    <WebView
+        android:id="@+id/web"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Faint gear: opens the server-address dialog. This is how an installed
+         app is re-pointed at a new server IP without reinstalling anything. -->
+    <TextView
+        android:id="@+id/btnSettings"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="4dp"
+        android:alpha="0.35"
+        android:background="@drawable/bg_gear"
+        android:contentDescription="@string/change_server"
+        android:gravity="center"
+        android:text="&#9881;"
+        android:textColor="#ffffff"
+        android:textSize="17sp" />
+</FrameLayout>
