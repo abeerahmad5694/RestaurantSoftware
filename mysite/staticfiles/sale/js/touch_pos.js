@@ -1407,6 +1407,7 @@ document.addEventListener("input", (event) => {
     const totals = cartTotals();
     $("tpItemTotal").textContent = money(totals.itemTotal);
     $("tpNetTotal").textContent = money(totals.net);
+    syncCartButton(); // the phone bar mirrors the net total
     return;
   }
 
