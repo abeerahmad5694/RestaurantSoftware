@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link href="{% static 'sale/css/touch_pos.css' %}?v=9" rel="stylesheet" />
+<link href="{% static 'sale/css/touch_pos.css' %}?v=10" rel="stylesheet" />
 {% endblock extra_css %}
 
 {% block content %}
@@ -38,8 +38,6 @@
     <div class="tp-types" id="tpOrderTypes"></div>
 
     <div class="tp-bar-right">
-      {# the clock and the "normal POS" shortcut were removed: they ate the
-         little width a phone has, and this bar is for the order in progress #}
       <span class="tp-net" id="tpNet">Online</span>
     </div>
   </header>
