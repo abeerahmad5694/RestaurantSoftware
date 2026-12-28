@@ -1760,13 +1760,6 @@ window.addEventListener("online", async () => {
 });
 window.addEventListener("offline", renderNet);
 
-function tickClock() {
-  const el = $("tpClock");
-  if (!el) return;
-  const now = new Date();
-  el.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
 /* ──────────────────────────────── boot ───────────────────────────────── */
 
 /* Pick black or white text for a filled accent button, so "selected" payment
@@ -1804,8 +1797,6 @@ async function boot() {
   renderNet();
   renderOrderTypes();
   renderCart();
-  tickClock();
-  setInterval(tickClock, 20000);
 
   await loadDeals();
   await loadCatalog();

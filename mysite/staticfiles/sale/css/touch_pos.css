@@ -996,8 +996,10 @@
   /* no order yet: the "+ New order" button already says it — drop the pill */
   .tp-page.is-no-order .tp-order-flag { display: none; }
   .tp-new-order { padding: 6px 10px; font-size: 11.5px; }
-  .tp-tables-btn { height: 32px; padding: 0 9px; gap: 5px; font-size: 12px; }
-  .tp-tables-label { display: none; }
+  /* keep the words on the two panel buttons: a cashier must be able to read
+     what "Tables" and "Order" do without guessing from an icon */
+  .tp-tables-btn { height: 32px; padding: 0 8px; gap: 4px; font-size: 11.5px; }
+  .tp-tables-label { display: inline; }
   .tp-type { padding: 5px 9px; font-size: 12px; }
 
   .tp-catalog { padding: 6px; }
@@ -1204,9 +1206,12 @@
 }
 
 @media (max-width: 560px) {
-  /* the phone bar already shows "Order", so the top-bar button keeps the icon */
-  .tp-cart-btn-label { display: none; }
-  .tp-cart-btn { padding: 0 9px; gap: 5px; height: 32px; font-size: 12px; }
+  .tp-cart-btn-label { display: inline; }
+  .tp-cart-btn { padding: 0 8px; gap: 4px; height: 32px; font-size: 11.5px; }
+  /* two labelled buttons + New order must fit one row on a 320px phone */
+  .tp-bar-left { gap: 5px; }
+  .tp-tables-count,
+  .tp-cart-btn-count { padding: 1px 5px; font-size: 10px; }
 }
 
 /* ── phone action bar: always shows the item count, the net total, Pay ── */

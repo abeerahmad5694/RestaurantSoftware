@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link href="{% static 'sale/css/touch_pos.css' %}?v=8" rel="stylesheet" />
+<link href="{% static 'sale/css/touch_pos.css' %}?v=9" rel="stylesheet" />
 {% endblock extra_css %}
 
 {% block content %}
@@ -38,11 +38,9 @@
     <div class="tp-types" id="tpOrderTypes"></div>
 
     <div class="tp-bar-right">
+      {# the clock and the "normal POS" shortcut were removed: they ate the
+         little width a phone has, and this bar is for the order in progress #}
       <span class="tp-net" id="tpNet">Online</span>
-      <span class="tp-clock" id="tpClock">{{ date }}</span>
-      <a class="tp-icon-btn" href="{% url 'sale:main_sale' %}" title="Normal POS">
-        <i class="fa-solid fa-cash-register"></i>
-      </a>
     </div>
   </header>
 
@@ -263,5 +261,5 @@
 
 {% block extra_js %}
 <script src="{% static 'invoice_designer/js/document_printer.js' %}?v=4"></script>
-<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=8"></script>
+<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=9"></script>
 {% endblock extra_js %}
