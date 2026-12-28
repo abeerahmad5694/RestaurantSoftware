@@ -1296,11 +1296,13 @@ select.form-input {
     padding-bottom: 0.75rem;
   }
 
-  /* no nested scroll box: the document itself scrolls */
+  /* no nested scroll box: the document itself scrolls. The wrappers keep
+     their own clipping (rounded card corners) but no longer size themselves
+     to the leftover viewport height. */
   .daybook-content,
   .table-section {
     flex: 0 0 auto;
-    overflow: visible;
+    height: auto;
     min-height: 0;
   }
 
