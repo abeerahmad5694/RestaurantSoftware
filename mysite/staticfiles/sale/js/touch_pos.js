@@ -418,7 +418,7 @@ function renderCart() {
 
   if (!state.items.length) {
     box.innerHTML =
-      '<div class="tp-cart-empty">No items yet.<br />Tap an item on the left.</div>';
+      '<div class="tp-cart-empty">No items yet.<br />Tap any item to add it here.</div>';
   } else {
     box.innerHTML = state.items
       .map((line) => {
@@ -487,6 +487,8 @@ function renderCart() {
   $("tpItemTotal").textContent = money(totals.itemTotal);
   $("tpNetTotal").textContent = money(totals.net);
   renderOrderFlag();
+  // badge counts on the Order button, the panel head and the phone bar
+  syncCartButton();
 }
 
 function renderOrderFlag() {
@@ -712,6 +714,8 @@ function resetOrder(keepType = true) {
   renderOrderTypes();
   renderCart();
   renderLive();
+  // a finished / fresh order must leave the cashier on the menu, not the sheet
+  if (cartDrawerLayout()) setCartSheet(false);
 }
 
 function renderLock() {
@@ -722,7 +726,7 @@ function renderLock() {
     const text = $("tpLockText");
     if (text) text.textContent = `${state.locked_by} is editing order #${state.bill_no}. You can look, but not change it.`;
   }
-  ["tpHold", "tpKot", "tpPay"].forEach((id) => {
+  ["tpHold", "tpKot", "tpPay", "tpMBPay"].forEach((id) => {
     const btn = $(id);
     if (btn) btn.disabled = locked || state.saving;
   });
@@ -1488,6 +1492,114 @@ function setSideDrawer(open) {
   syncTablesButton();
 }
 
+/* ── order panel (cart): the same button/drawer pattern as the tables ────
+   Wide screens: the order column can be folded away.
+   Tablet: slides in from the right over the menu.
+   Phone:  bottom sheet with the totals and the action buttons pinned, so
+           nothing can squash them — the rows scroll inside the sheet.
+   Short landscape screens keep the old side-by-side column. */
+function isShortLandscape() {
+  return window.matchMedia("(max-height: 520px) and (max-width: 1024px)").matches;
+}
+
+function cartDrawerLayout() {
+  return isNarrowLayout() && !isShortLandscape();
+}
+
+function cartOpen() {
+  const panel = $("tpCartPanel");
+  if (!panel) return false;
+  if (cartDrawerLayout()) return panel.classList.contains("is-open");
+  return !$("tpPage")?.classList.contains("is-cart-hidden");
+}
+
+function cartQtyLabel() {
+  const qty = state.items.reduce((sum, line) => sum + (num(line.qty) || 0), 0);
+  if (Number.isInteger(qty)) return String(qty);
+  return qty.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+function syncCartButton() {
+  const open = cartOpen();
+  const btn = $("tpCartBtn");
+  if (btn) {
+    btn.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  const label = cartQtyLabel();
+  if ($("tpCartBtnCount")) $("tpCartBtnCount").textContent = label;
+  if ($("tpCartHeadCount")) $("tpCartHeadCount").textContent = label;
+  if ($("tpMBCount")) $("tpMBCount").textContent = label;
+  if ($("tpMBTotal")) $("tpMBTotal").textContent = $("tpNetTotal")?.textContent || "0.00";
+
+  const sheet = open && cartDrawerLayout();
+  $("tpPage")?.classList.toggle("is-cart-open", sheet);
+  $("tpVeil")?.classList.toggle("is-open", sheet);
+}
+
+function setCartSheet(open) {
+  const panel = $("tpCartPanel");
+  const page = $("tpPage");
+  if (!panel) return;
+  if (cartDrawerLayout()) {
+    page?.classList.remove("is-cart-hidden");
+    panel.classList.toggle("is-open", !!open);
+    if (open) {
+      setSideDrawer(false);
+      // a cashier who opens the order wants to see what was added last
+      const box = $("tpCartRows");
+      if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    }
+  } else {
+    panel.classList.remove("is-open");
+    if (open) page?.classList.remove("is-cart-hidden");
+    else page?.classList.add("is-cart-hidden");
+  }
+  syncCartButton();
+}
+
+/* ── on-screen keyboard ──────────────────────────────────────────────────
+   The page height follows the *visible* viewport (--tp-vvh) and the phone
+   bar / bottom sheet lift by the keyboard inset (--tp-kb-inset), so the
+   keyboard can never hide the totals or the payment button. */
+function syncViewportHeight() {
+  const vv = window.visualViewport;
+  const visible = Math.round(vv ? vv.height : window.innerHeight);
+  const inset = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0))) : 0;
+  const root = document.documentElement;
+  root.style.setProperty("--tp-vvh", `${visible}px`);
+  root.style.setProperty("--tp-kb-inset", `${inset}px`);
+  root.classList.toggle("tp-kb", inset > 120);
+}
+
+function watchViewport() {
+  syncViewportHeight();
+  const vv = window.visualViewport;
+  if (vv) {
+    vv.addEventListener("resize", syncViewportHeight);
+    vv.addEventListener("scroll", syncViewportHeight);
+  }
+  window.addEventListener("resize", syncViewportHeight);
+  window.addEventListener("orientationchange", () => setTimeout(syncViewportHeight, 260));
+  document.addEventListener("focusin", (event) => {
+    if (!event.target.matches?.("input, textarea, select")) return;
+    // some mobile browsers open the keyboard without firing a viewport resize
+    document.documentElement.classList.add("tp-kb");
+    setTimeout(syncViewportHeight, 140);
+    setTimeout(syncViewportHeight, 420);
+  });
+  document.addEventListener("focusout", (event) => {
+    if (!event.target.matches?.("input, textarea, select")) return;
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || !active.matches?.("input, textarea, select")) {
+        document.documentElement.classList.remove("tp-kb");
+      }
+      syncViewportHeight();
+    }, 140);
+  });
+}
+
 /* Dine-in without a table: say where the tables are, and on a narrow screen
    open the tables drawer instead of pointing "on the right". */
 function promptForTable(kind = "") {
@@ -1513,12 +1625,28 @@ $("tpFloorBtn")?.addEventListener("click", () => {
 
 $("tpSideClose")?.addEventListener("click", () => setSideDrawer(false));
 
+/* order panel: same button toggles the panel on every screen size */
+$("tpCartBtn")?.addEventListener("click", () => setCartSheet(!cartOpen()));
+$("tpCartClose")?.addEventListener("click", () => setCartSheet(false));
+$("tpMBCart")?.addEventListener("click", () => setCartSheet(true));
+$("tpVeil")?.addEventListener("click", () => setCartSheet(false));
+$("tpMBPay")?.addEventListener("click", () => {
+  setCartSheet(false);
+  openPayment();
+});
+
 window.addEventListener("resize", () => {
   // switching between drawer and column mode must not leave a stale state
   if (isNarrowLayout()) $("tpPage")?.classList.remove("is-side-hidden");
   else $("tpSide")?.classList.remove("is-open");
   syncTablesButton();
+  // the order panel is a drawer below 1181px and a column above it
+  if (cartDrawerLayout()) $("tpPage")?.classList.remove("is-cart-hidden");
+  else $("tpCartPanel")?.classList.remove("is-open");
+  syncCartButton();
 });
+
+watchViewport();
 
 // keyboard: Enter in the search box adds the first match, Esc clears
 $("tpSearch")?.addEventListener("keydown", (event) => {
@@ -1564,6 +1692,10 @@ document.addEventListener("keydown", (event) => {
     }
     if (!$("tpPayModal").hidden) {
       closePayment();
+      return;
+    }
+    if (cartDrawerLayout() && cartOpen()) {
+      setCartSheet(false);
       return;
     }
   }
@@ -1678,6 +1810,7 @@ async function boot() {
   await loadCatalog();
   await refreshFloor();
   syncTablesButton();
+  syncCartButton();
 
   // close orders whose invoice was saved but whose close call was lost
   if (navigator.onLine) {
@@ -1693,7 +1826,10 @@ async function boot() {
     if (navigator.onLine) refreshFloor();
   }, 20000);
 
-  $("tpSearch")?.focus();
+  // Auto-focusing the search box on a phone used to open the keyboard on load,
+  // which shortened the page before the cashier had tapped anything.
+  const touch = window.matchMedia("(pointer: coarse)").matches || isNarrowLayout();
+  if (!touch) $("tpSearch")?.focus();
 }
 
 boot();

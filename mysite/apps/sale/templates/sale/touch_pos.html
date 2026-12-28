@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link href="{% static 'sale/css/touch_pos.css' %}?v=6" rel="stylesheet" />
+<link href="{% static 'sale/css/touch_pos.css' %}?v=7" rel="stylesheet" />
 {% endblock extra_css %}
 
 {% block content %}
@@ -17,6 +17,13 @@
         <i class="fa-solid fa-chair"></i>
         <span class="tp-tables-label">Tables</span>
         <span class="tp-tables-count" id="tpTablesBtnCount">—</span>
+      </button>
+      <button type="button" class="tp-cart-btn" id="tpCartBtn"
+              title="Show / hide the order items"
+              aria-controls="tpCartPanel" aria-expanded="true">
+        <i class="fa-solid fa-basket-shopping"></i>
+        <span class="tp-cart-btn-label">Order</span>
+        <span class="tp-cart-btn-count" id="tpCartBtnCount">0</span>
       </button>
       <div class="tp-order-flag">
         <span class="tp-order-no" id="tpOrderNo">New order</span>
@@ -78,18 +85,22 @@
       </div>
     </section>
 
-    {# cart #}
-    <section class="tp-cart-panel">
+    {# cart — always reachable from the "Order" button, never squashed #}
+    <section class="tp-cart-panel" id="tpCartPanel">
       <div class="tp-cart-head">
-        <span>Order items</span>
-        <span>
+        <span>Order items <span class="tp-cart-head-count" id="tpCartHeadCount">0</span></span>
+        <span class="tp-cart-head-end">
           <button type="button" class="tp-link-btn" id="tpOrderNote">Order note</button>
           <button type="button" class="tp-link-btn is-danger" id="tpClearCart">Clear</button>
+          <button type="button" class="tp-side-close tp-cart-close" id="tpCartClose"
+                  title="Hide the order items" aria-label="Hide the order items">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </span>
       </div>
 
       <div class="tp-cart-rows" id="tpCartRows">
-        <div class="tp-cart-empty">No items yet.<br />Tap an item on the left.</div>
+        <div class="tp-cart-empty">No items yet.<br />Tap any item to add it here.</div>
       </div>
 
       <div class="tp-totals">
@@ -160,6 +171,19 @@
     </aside>
   </section>
 </main>
+
+{# ── phone action bar: order count + total + payment, always one tap away ── #}
+<button type="button" class="tp-veil" id="tpVeil" aria-label="Close panel"></button>
+<div class="tp-mobilebar" id="tpMobileBar">
+  <button type="button" class="tp-mb-cart" id="tpMBCart" aria-controls="tpCartPanel">
+    <i class="fa-solid fa-basket-shopping"></i>
+    <span class="tp-mb-count" id="tpMBCount">0</span>
+    <span class="tp-mb-total" id="tpMBTotal">0.00</span>
+  </button>
+  <button type="button" class="tp-mb-pay" id="tpMBPay" title="Take payment (F9)">
+    <i class="fa-solid fa-money-bill-wave"></i> Pay
+  </button>
+</div>
 
 {# ── note modal (one text box — not a choice popup) ─────────────────────── #}
 <div class="tp-modal" id="tpNoteModal" hidden>
@@ -239,5 +263,5 @@
 
 {% block extra_js %}
 <script src="{% static 'invoice_designer/js/document_printer.js' %}?v=4"></script>
-<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=6"></script>
+<script type="module" src="{% static 'sale/js/touch_pos.js' %}?v=7"></script>
 {% endblock extra_js %}
