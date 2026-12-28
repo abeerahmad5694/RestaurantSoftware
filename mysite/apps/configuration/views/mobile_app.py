@@ -55,8 +55,13 @@ def mobile_config(company=None, branch=None):
     return data.get('mobile', {}) or {}
 
 
-def apk_absolute_path(config):
-    """Filesystem path of the published APK, or '' when nothing is published."""
+#: The APK that ships with the software (mobile/dist -> media/mobile). When
+#: nothing is configured this is what the sidebar button serves, so a fresh
+#: install works without uploading anything.
+DEFAULT_APK_RELATIVE = 'mobile/alphapos.apk'
+
+
+def _uploaded_path(config):
     name = (config or {}).get('apk_file') or ''
     if not name:
         return ''
@@ -65,6 +70,49 @@ def apk_absolute_path(config):
     except (NotImplementedError, ValueError):
         path = os.path.join(settings.MEDIA_ROOT, name)
     return path if os.path.isfile(path) else ''
+
+
+def resolve_apk(config):
+    """
+    Find the APK to serve.
+
+    Three sources, in priority order:
+      1. `apk_path`  — a path on this machine typed in Settings, for the common
+         case "I copied the APK to the client PC, here is where it sits".
+         Absolute paths are used as-is, relative ones resolve inside MEDIA_ROOT.
+      2. `apk_file`  — a file uploaded through Settings (stored in MEDIA_ROOT).
+      3. the bundled default `MEDIA_ROOT/mobile/alphapos.apk`.
+
+    Returns (absolute_path, source, path_state) where source is
+    'path' | 'upload' | 'default' | 'none' and path_state is
+    'missing' when an `apk_path` was typed but no file is there.
+    """
+    config = config or {}
+    typed = (config.get('apk_path') or '').strip()
+    path_state = ''
+    if typed:
+        candidate = os.path.expanduser(typed)
+        if not os.path.isabs(candidate):
+            candidate = os.path.join(settings.MEDIA_ROOT, candidate)
+        candidate = os.path.normpath(candidate)
+        if os.path.isfile(candidate):
+            return candidate, 'path', 'found'
+        path_state = 'missing'
+
+    uploaded = _uploaded_path(config)
+    if uploaded:
+        return uploaded, 'upload', path_state
+
+    bundled = os.path.join(settings.MEDIA_ROOT, DEFAULT_APK_RELATIVE)
+    if os.path.isfile(bundled):
+        return bundled, 'default', path_state
+
+    return '', 'none', path_state
+
+
+def apk_absolute_path(config):
+    """Filesystem path of the published APK, or '' when nothing is published."""
+    return resolve_apk(config)[0]
 
 
 def apk_size(config):
@@ -164,7 +212,7 @@ def app_info(request):
     """
     company, branch = company_and_branch(request)
     config = mobile_config(company, branch)
-    path = apk_absolute_path(config)
+    path, source, path_state = resolve_apk(config)
     published = bool(path) and bool(config.get('enabled'))
     size = apk_size(config) if published else 0
     server_url = effective_server_url(request, config)
@@ -184,6 +232,10 @@ def app_info(request):
         'download_url': request.build_absolute_uri(reverse('mobile_app_download')) if published else '',
         'company': company.name if company else '',
         'branch': branch.name if branch else '',
+        'apk_source': source,
+        'apk_path': config.get('apk_path') or '',
+        'apk_path_state': path_state,
+        'app_version_code': config.get('version_code') or 0,
     })
 
 
@@ -195,8 +247,13 @@ def app_download(request):
     config = mobile_config(company, branch)
     if not config.get('enabled'):
         raise Http404('Mobile app is disabled')
-    path = apk_absolute_path(config)
+    path, source, path_state = resolve_apk(config)
     if not path:
+        if path_state == 'missing':
+            raise Http404(
+                'The APK path configured in Settings points at no file: '
+                f"{config.get('apk_path')!r}"
+            )
         raise Http404('No APK has been published yet')
 
     app_name = (config.get('app_name') or 'AlphaPOS').replace(' ', '-')

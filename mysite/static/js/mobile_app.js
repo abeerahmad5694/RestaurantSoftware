@@ -112,7 +112,7 @@
             ? 'The app opens <strong>' + esc(info.server_url) + '</strong> and remembers it. ' +
               'If this machine’s address changes, update it in Settings → Mobile App, then tap the gear inside the app.'
             : (info.enabled
-                ? 'No APK has been published yet. Upload it in <strong>Settings → Mobile App</strong>.'
+                ? 'No APK has been published yet. Upload it, or point at its path, in <strong>Settings → Mobile App</strong>.'
                 : 'The mobile app is turned off. Enable it in <strong>Settings → Mobile App</strong>.');
 
         overlay.innerHTML =

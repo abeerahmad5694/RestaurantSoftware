@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
 from django.core.files.storage import default_storage
+from django.conf import settings
 from django.utils import timezone
 import time
 
@@ -19,10 +20,29 @@ from apps.configuration.selectors import (
     get_default_accounts,
 )
 from apps.configuration.views.mobile_app import (
-    apk_size,
     human_size,
+    resolve_apk,
     suggested_server_urls,
 )
+
+
+def mobile_resolution(config):
+    """Where the APK will be served from, for the Settings page."""
+    path, source, path_state = resolve_apk(config)
+    size = 0
+    if path:
+        try:
+            import os as _os
+            size = _os.path.getsize(path)
+        except OSError:
+            size = 0
+    return {
+        'path': path,
+        'source': source,
+        'path_state': path_state,
+        'size': size,
+        'exists': bool(path),
+    }
 from django.urls import reverse
 
 
@@ -246,9 +266,11 @@ def company_config_view(request):
             'app_name': (request.POST.get('mobile_app_name') or 'Alpha POS').strip()[:40] or 'Alpha POS',
             'version': (request.POST.get('mobile_version') or '').strip()[:20],
             'server_url': (request.POST.get('mobile_server_url') or '').strip()[:200],
+            'apk_path': (request.POST.get('mobile_apk_path') or '').strip()[:400],
             'apk_file': old_mobile.get('apk_file') or '',
             'apk_size': old_mobile.get('apk_size') or 0,
             'apk_updated_at': old_mobile.get('apk_updated_at') or '',
+            'version_code': old_mobile.get('version_code') or 0,
         }
 
         if request.POST.get('mobile_apk_remove') == 'on' and mobile_config['apk_file']:
@@ -351,8 +373,10 @@ def company_config_view(request):
         'is_superuser': request.user.is_superuser,
         'mobile_suggested_urls': suggested_server_urls(request),
         'mobile_detected_url': request.build_absolute_uri('/'),
-        'mobile_apk_url': reverse('mobile_app_download') if (merged_config.get('mobile') or {}).get('apk_file') else '',
-        'mobile_apk_size_text': human_size(apk_size(merged_config.get('mobile') or {})),
+        'mobile_resolved': mobile_resolution(merged_config.get('mobile') or {}),
+        'mobile_apk_url': reverse('mobile_app_download'),
+        'mobile_apk_size_text': human_size(mobile_resolution(merged_config.get('mobile') or {})['size']),
+        'media_root_hint': str(settings.MEDIA_ROOT),
     }
     
     return render(request, 'configuration/company_config.html', context)

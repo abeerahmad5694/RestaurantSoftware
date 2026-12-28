@@ -388,6 +388,14 @@
     font-size: 12px;
     color: #64748b;
   }
+  .mob-current-info small.mob-path {
+    display: block;
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #94a3b8;
+    word-break: break-all;
+  }
   .mob-current-actions {
     display: flex;
     align-items: center;
@@ -1484,45 +1492,81 @@
 
       <div class="config-card">
         <h3 class="card-section-title">
-          <i class="fab fa-android"></i> Published APK
+          <i class="fab fa-android"></i> Android APK File
         </h3>
 
-        {% if config.mobile.apk_file %}
+        {% if mobile_resolved.exists %}
         <div class="mob-current">
           <div class="mob-current-info">
             <i class="fab fa-android"></i>
             <div>
               <strong>{{ config.mobile.app_name }}{% if config.mobile.version %} v{{ config.mobile.version }}{% endif %}</strong>
               <small>
-                {{ mobile_apk_size_text|default:"—" }}
-                {% if config.mobile.apk_updated_at %} · published {{ config.mobile.apk_updated_at }}{% endif %}
+                {{ mobile_apk_size_text }}
+                {% if mobile_resolved.source == 'path' %} · from the path below
+                {% elif mobile_resolved.source == 'upload' %} · uploaded through this page
+                {% else %} · bundled with the software{% endif %}
               </small>
+              {% if config.mobile.apk_path %}
+              <small class="mob-path">{{ config.mobile.apk_path }}</small>
+              {% endif %}
             </div>
           </div>
           <div class="mob-current-actions">
             <a class="mob-btn" href="{{ mobile_apk_url }}" target="_blank">
               <i class="fas fa-download"></i> Download
             </a>
+            {% if config.mobile.apk_file %}
             <label class="mob-remove">
               <input type="checkbox" name="mobile_apk_remove" />
-              <span>Remove</span>
+              <span>Remove upload</span>
             </label>
+            {% endif %}
           </div>
         </div>
         {% else %}
         <p class="mob-note mob-note-empty">
           <i class="fas fa-triangle-exclamation"></i>
-          No APK published yet. Build the app once (see
-          <code>mobile/android/README.md</code>) and upload the file below.
+          {% if mobile_resolved.path_state == 'missing' %}
+          The path below points at no file. Fix it, or upload the APK.
+          {% else %}
+          No APK found. Copy <code>mobile/dist/AlphaPOS-*.apk</code> into the
+          <code>media/mobile/</code> folder of this installation, type its path
+          below, or upload it.
+          {% endif %}
+        </p>
+        {% endif %}
+
+        {% if mobile_resolved.path_state == 'missing' %}
+        <p class="mob-note mob-note-empty">
+          <i class="fas fa-triangle-exclamation"></i>
+          <strong>{{ config.mobile.apk_path }}</strong> does not exist on this server.
         </p>
         {% endif %}
 
         <div class="config-grid" style="margin-top: 14px">
           <div class="config-item">
-            <label>{% if config.mobile.apk_file %}Replace APK{% else %}Upload APK{% endif %}</label>
-            <input type="file" name="mobile_apk_file" accept=".apk"
-              class="config-input" />
-            <span class="hint">.apk only — Google Drive / WhatsApp copies may be renamed, check the extension</span>
+            <label>APK path on this server</label>
+            <input type="text" name="mobile_apk_path" class="config-input"
+              maxlength="400" value="{{ config.mobile.apk_path }}"
+              placeholder="C:\AlphaPOS\AlphaPOS-1.0.2.apk  or  media/mobile/alphapos.apk" />
+            <span class="hint">
+              Copy the APK anywhere on this machine and paste its full path here —
+              no upload needed. Relative paths are resolved inside
+              <code>{{ media_root_hint }}</code>. Leave blank to use the uploaded
+              file or the bundled one.
+            </span>
+          </div>
+        </div>
+
+        <div class="config-grid" style="margin-top: 14px">
+          <div class="config-item">
+            <label>{% if config.mobile.apk_file %}Replace uploaded APK{% else %}…or upload an APK{% endif %}</label>
+            <input type="file" name="mobile_apk_file" accept=".apk" class="config-input" />
+            <span class="hint">
+              .apk only — a real build is 150 KB – 5 MB. A 20 KB "apk" is a
+              broken/renamed file and Android will hang on "Installing…".
+            </span>
           </div>
         </div>
       </div>

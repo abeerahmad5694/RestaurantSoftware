@@ -7,12 +7,32 @@ server address, and can change that address later without a rebuild.
 - Package: `com.alphapos.app`
 - Min Android: 7.0 (API 24) · Target: 34
 - Libraries: none (framework `Activity`, framework `WebView`)
+- Version lives in `MainActivity.VERSION_NAME` / `VERSION_CODE` and in
+  `app/build.gradle` — bump both together with Settings → Mobile App → *App Version*.
 
 ---
 
+## Already built
+
+`../dist/AlphaPOS-1.0.2.apk` (194 KB) is committed, and a copy sits in
+`mysite/media/mobile/alphapos.apk` where the server serves it by default.
+Install it, or rebuild with either method below.
+
 ## Build
 
-### With Android Studio (recommended)
+### Without Android Studio (what produced the committed APK)
+
+```bash
+cd mobile/android
+ALPHAPOS_TC=/path/to/toolchain ./offline/build_apk.sh
+# -> ../dist/AlphaPOS-<version>.apk, zipaligned + signed (v1/v2/v3) + verified
+```
+
+The toolchain folder holds `android.jar`, `aapt2`, `d8.jar`, `ecj*.jar` and
+`apksigner.jar`. With an SDK installed, omit `ALPHAPOS_TC` and the script uses
+`$ANDROID_HOME`. `offline/zipalign.py` is a dependency-free zipalign.
+
+### With Android Studio
 
 1. *File → Open* → select this `mobile/android` folder.
 2. Let Gradle sync (it downloads the Gradle 8.2 + Android Gradle Plugin 8.1.4 it
@@ -29,23 +49,22 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties   # once per machine
 ./gradlew assembleRelease      # unsigned release build
 ```
 
-Release signing:
+Signing uses the committed key `offline/keystore/alphapos.jks`
+(alias `alphapos`, password `alphapos2026`, RSA 2048, 30 years). It is committed
+on purpose: every future build must be signed with the same key, otherwise
+Android refuses to install it as an update over the installed app. Back it up,
+and do not publish the repository if you care about the key.
 
-```bash
-keytool -genkeypair -v -keystore alphapos.jks -alias alphapos \
-        -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Add to `app/build.gradle`:
+For Android Studio builds add:
 
 ```gradle
 android {
     signingConfigs {
         release {
-            storeFile file("../alphapos.jks")
-            storePassword "…"
+            storeFile file("offline/keystore/alphapos.jks")
+            storePassword "alphapos2026"
             keyAlias "alphapos"
-            keyPassword "…"
+            keyPassword "alphapos2026"
         }
     }
     buildTypes {
@@ -54,9 +73,16 @@ android {
 }
 ```
 
-`*.jks`, `*.keystore` and `*.apk` are git-ignored — keep the keystore somewhere
-safe: every future update must be signed with the same key, or Android refuses
-to install the update over the old app.
+### Icon / branding
+
+The launcher icon comes from `branding/logo.png`:
+
+```bash
+python3 tools/make_icons.py branding/logo.png   # needs Pillow
+```
+
+It regenerates every density plus the adaptive icon, keeping the mark inside
+the safe zone so launcher masks cannot clip it.
 
 ## Publish it to the web app
 
@@ -83,6 +109,10 @@ Addresses are normalised: `192.168.1.5:8000` → `http://192.168.1.5:8000/`.
 | `app/src/main/res/layout/activity_main.xml` | WebView + the faint gear |
 | `app/src/main/res/xml/network_security_config.xml` | allows `http://` on the LAN, trusts user CAs |
 | `app/src/main/AndroidManifest.xml` | permissions, cleartext, `alphapos://connect` intent filter |
+| `offline/build_apk.sh` | gradle-free build: aapt2 → ecj → d8 → zipalign → apksigner |
+| `offline/zipalign.py` | 4-byte alignment + `resources.arsc` rule, with verification |
+| `offline/keystore/alphapos.jks` | the app's signing key (see below) |
+| `tools/make_icons.py` | regenerates all launcher icons from `branding/logo.png` |
 
 ## Common problems
 

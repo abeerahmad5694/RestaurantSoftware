@@ -59,16 +59,20 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
 
+    /** Shown in the app and in the sidebar download dialog — keep in sync with Settings. */
+    public static final String VERSION_NAME = "1.0.2";
+    public static final int VERSION_CODE = 3;
+
     private static final String PREFS = "alphapos_prefs";
     private static final String KEY_SERVER = "server_url";
-    private static final String UA_SUFFIX = " AlphaPOSApp/" + BuildConfig.VERSION_NAME;
+    private static final String UA_SUFFIX = " AlphaPOSApp/" + VERSION_NAME;
     private static final int REQ_FILE = 4101;
 
     /** Makes the page's own print button reach the Android print service. */
     private static final String PRINT_PATCH_JS =
             "(function(){" +
             "if(window.__apkPatched){return;}window.__apkPatched=true;" +
-            "window.AndroidPOS={isApp:true,version:'" + BuildConfig.VERSION_NAME + "'," +
+            "window.AndroidPOS={isApp:true,version:'" + VERSION_NAME + "'," +
             "print:function(){try{if(window.AndroidBridge){AndroidBridge.printPage();}}catch(e){}}," +
             "changeServer:function(){try{if(window.AndroidBridge){AndroidBridge.changeServer();}}catch(e){}}};" +
             "var orig=window.print;" +
@@ -591,7 +595,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getVersion() {
-            return BuildConfig.VERSION_NAME;
+            return VERSION_NAME;
         }
     }
 

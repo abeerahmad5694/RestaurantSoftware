@@ -9,3 +9,6 @@ captures/
 *.aab
 *.keystore
 *.jks
+# …but the app's own signing key is committed on purpose so that every build
+# of this project can be installed as an update over the previous one.
+!offline/keystore/alphapos.jks

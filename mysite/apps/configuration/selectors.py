@@ -113,9 +113,16 @@ DEFAULT_CONFIG_DATA = {
         'enabled': True,
         'show_button': True,
         'app_name': 'Alpha POS',
-        'version': '',
+        # Keep these in sync with mobile/android/app/build.gradle
+        'version': '1.0.2',
+        'version_code': 3,
         'server_url': '',
-        'apk_file': '',          # path inside MEDIA_ROOT, e.g. mobile/alphapos-1.0.0.apk
+        # Where the APK actually is. apk_path wins: a path on this machine,
+        # e.g. "C:\\AlphaPOS\\AlphaPOS-1.0.2.apk" or "/opt/apk/alphapos.apk"
+        # (relative paths resolve inside MEDIA_ROOT). apk_file is the file
+        # uploaded through Settings.
+        'apk_path': '',
+        'apk_file': '',
         'apk_size': 0,
         'apk_updated_at': '',
     },
