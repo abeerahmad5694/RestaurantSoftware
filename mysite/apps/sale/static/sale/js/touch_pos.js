@@ -1500,7 +1500,7 @@ function setSideDrawer(open) {
            nothing can squash them — the rows scroll inside the sheet.
    Short landscape screens keep the old side-by-side column. */
 function isShortLandscape() {
-  return window.matchMedia("(max-height: 520px) and (max-width: 1024px)").matches;
+  return window.matchMedia("(max-height: 520px) and (min-width: 700px) and (max-width: 1024px)").matches;
 }
 
 function cartDrawerLayout() {
