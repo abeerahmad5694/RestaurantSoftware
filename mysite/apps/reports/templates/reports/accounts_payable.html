@@ -325,6 +325,7 @@
         }
     }
 </style>
+{% include "reports/partials/mobile_shell.html" %}
 {% endblock %}
 
 {% block content %}
@@ -341,7 +342,7 @@
             </div>
         </div>
 
-        <form method="POST" class="ap-form" id="apFilterForm">
+        <form method="POST" class="ap-form" id="apFilterForm" data-rm-collapse="Filters">
             {% csrf_token %}
             <div class="ap-field-group">
                 <label class="ap-field-label">

@@ -411,12 +411,13 @@
         }
     }
 </style>
+{% include "reports/partials/mobile_shell.html" %}
 {% endblock %}
 
 {% block content %}
 <div class="comp-wrapper">
     <!-- Top Criteria Form -->
-    <form method="POST" id="comprehensiveSaleForm" class="criteria-card">
+    <form method="POST" id="comprehensiveSaleForm" class="criteria-card" data-rm-collapse="Filters">
         {% csrf_token %}
         
         <!-- Left: Shop Select Box -->

@@ -729,3 +729,90 @@
 .table-container tbody tr:nth-child(even):hover {
     background: var(--primary-light);
 }
+/* ══════════════════════════════════════════════════════════════════════════
+   PHONE / TABLET (final override)
+   The ledger used to be a viewport-high pane whose header (identity fields +
+   tip + action buttons) filled a phone screen, with the rows living in a
+   second scroll box underneath — the records were simply not reachable.
+   Below 1024px the page scrolls as one document: a compact identity line,
+   From / To / Generate, then the rows, then the totals at the end.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+    .ledger-page-host { overflow: visible !important; }
+
+    .ledger-page-wrapper,
+    .ledger-page-wrapper .ledger-panel {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    .ledger-panel .table-container {
+        flex: 0 0 auto;
+        max-height: none;
+        min-height: 0;
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* the thead sticks to the page, so column names stay readable */
+    .ledger-panel thead th { position: sticky; top: 0; z-index: 2; }
+
+    .ledger-header-wrapper { padding: 8px 10px; gap: 8px; }
+
+    /* form fields at 16px – otherwise iOS zooms the whole page on focus */
+    .ledger-panel input,
+    .ledger-panel select { font-size: 16px; }
+
+    .footer-bar { position: static; }
+}
+
+@media (max-width: 768px) {
+    /* identity + filters side by side instead of one tall column */
+    .ledger-header-wrapper { flex-direction: column; align-items: stretch; }
+
+    .lh-left,
+    .lh-right { width: 100%; }
+
+    .lh-row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    /* Account Code (fixed width in the markup) + Client Name share one row */
+    .lh-field[style*="width"] {
+        width: auto !important;
+        flex: 1 1 40%;
+        min-width: 0;
+    }
+    .lh-field.flex-1 { flex: 1 1 52%; min-width: 0; }
+
+    /* the explanatory tip and the phone/city fields are reference only */
+    .lh-row.lh-note,
+    .lh-row.lh-extra { display: none; }
+
+    .lh-middle {
+        display: flex;
+        flex-direction: row;
+        gap: 6px;
+        width: 100%;
+    }
+    .lh-middle .btn { flex: 1 1 0; min-width: 0; }
+
+    .date-gen-box { width: 100%; padding: 6px; }
+    .dg-row { flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+    .date-label { flex: 1 1 60%; min-width: 0; }
+    .dg-row input[type="date"] { width: 100%; }
+    .dg-row .btn { flex: 1 1 100%; min-height: 38px; }
+
+    .voucher-row,
+    .lh-row .desc-input { min-width: 0; }
+
+    /* footer buttons wrap into two tidy rows, totals stay right-aligned */
+    .footer-bar { flex-wrap: wrap; }
+    .footer-actions { flex-wrap: wrap; width: 100%; }
+    .footer-actions .fbtn { flex: 1 1 50%; min-width: 0; height: 34px; font-size: .92rem; }
+    .footer-totals { width: 100%; justify-content: space-between; }
+}

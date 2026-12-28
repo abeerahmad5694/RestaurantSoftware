@@ -1,0 +1,128 @@
+/* static/css/report-mobile.css
+   Shared phone/tablet shell for the report pages (comprehensive sale,
+   accounts receivable / payable, item & bill-wise profit, day book …).
+
+   Three rules, the same on every page:
+     1. a report page scrolls as ONE document — no fixed-height panes and no
+        second scroll box that hides the records;
+     2. the tall filter block folds behind a single "Filters" bar
+        (report-mobile.js inserts the bar, .rm-closed hides the block);
+     3. the bottom summary is a normal block at the end of the page — never a
+        floating bar and never a button that has to be pressed to see totals.
+
+   Loaded last in the page's own styles, so it wins without !important
+   everywhere (only the layout locks need it). */
+
+.rm-bar { display: none; }
+
+@media (max-width: 1024px) {
+  /* ── 1. the "Filters" disclosure bar ─────────────────────────────────── */
+  .rm-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 9px 12px;
+    border: 0;
+    border-bottom: 1px solid #cbd5e1;
+    background: #eef2f7;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .rm-bar .rm-chev {
+    margin-inline-start: auto;
+    font-size: 12px;
+    transition: transform .15s ease;
+  }
+  .rm-bar.is-open .rm-chev { transform: rotate(180deg); }
+  .rm-bar .rm-sub { font-weight: 600; color: #475569; font-size: 12px; }
+
+  [data-rm-collapse].rm-closed { display: none !important; }
+
+  /* ── 2. one document scroll ──────────────────────────────────────────── */
+  .comp-wrapper,
+  .ar-wrapper,
+  .ap-wrapper {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .comp-table-container,
+  .ar-table-container,
+  .ap-table-container {
+    flex: 0 0 auto !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── 3. summaries in the flow ────────────────────────────────────────── */
+  .comp-summary-bar,
+  .ar-summary-bar,
+  .ap-summary-bar { position: static !important; }
+
+  .summary-toggle-btn { display: none !important; }
+
+  /* form fields stay readable (and iOS does not zoom the page) */
+  .comp-wrapper input,
+  .comp-wrapper select,
+  .ar-wrapper input,
+  .ar-wrapper select,
+  .ap-wrapper input,
+  .ap-wrapper select { font-size: 16px; }
+}
+
+@media (max-width: 768px) {
+  /* ── comprehensive sale: criteria card compacts instead of stacking ──── */
+  .criteria-card { padding: 8px 10px !important; gap: 8px !important; }
+  .criteria-row { gap: 6px !important; }
+  .criteria-row .btn-pos {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+  .criteria-input { height: 38px !important; }
+  .shop-select-list { max-height: 92px; }
+
+  /* ── receivables / payables: title row, then a 2-column form ─────────── */
+  .ar-toolbar,
+  .ap-toolbar { padding: 8px 10px !important; gap: 8px !important; }
+
+  /* the Filters bar is the last row of the toolbar, under the title */
+  .ar-toolbar > .rm-bar,
+  .ap-toolbar > .rm-bar { flex: 1 0 100%; margin-inline: -10px; width: auto; }
+
+  .ar-form,
+  .ap-form {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+    width: 100%;
+  }
+  .ar-field-group,
+  .ap-field-group { width: 100% !important; min-width: 0; }
+  .ar-input,
+  .ap-input { width: 100% !important; height: 38px !important; }
+  .ar-form .btn-ar,
+  .ap-form .btn-ap { width: 100%; justify-content: center; height: 38px; }
+
+  /* ── table header + search on one tidy block ─────────────────────────── */
+  .comp-table-header,
+  .ar-table-header,
+  .ap-table-header { padding: 8px 10px !important; gap: 6px !important; }
+  .table-search-box input,
+  .ar-search-box input,
+  .ap-search-box input { width: 100% !important; }
+
+  .ar-summary-pills,
+  .ap-summary-pills { gap: 6px !important; }
+}
